@@ -35,7 +35,7 @@ const Login = () => {
       // });
       const apiUrl = import.meta.env.VITE_API_BASE_URL;
       console.log("API URL:", apiUrl);
-      const response = await fetch(`${apiUrl}/api/login`, {
+      const response = await fetch(`${apiUrl}/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

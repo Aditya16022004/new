@@ -22,7 +22,7 @@ const Dashboard = ({title}) => {
       }
       
       try {
-        await axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/dashboard`, {
+        await axios.get(`${import.meta.env.VITE_API_BASE_URL}/dashboard`, {
           headers: {
             authorization: `${token}`,
           },  
