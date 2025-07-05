@@ -26,13 +26,7 @@ const Login = () => {
     const password = document.getElementById("password").value;
 
     try {
-      // const response = await fetch("http://localhost:5000/api/login", {
-      //   method: "POST",
-      //   headers: {
-      //     "Content-Type": "application/json",
-      //   },
-      //   body: JSON.stringify({ username, password }),
-      // });
+      
       const apiUrl = import.meta.env.VITE_API_BASE_URL;
       console.log("API URL:", apiUrl);
       const response = await fetch(`${apiUrl}/login`, {
@@ -49,12 +43,17 @@ const Login = () => {
         const token = data.token;
         const payload = JSON.parse(atob(token.split('.')[1]));
         const userId = payload.id;
+        const roleId = payload.role_id;
+        localStorage.setItem("userId", userId);
+        localStorage.setItem("roleId", roleId);
+
 
         // Conditionally store based on Remember Me checkbox
         if (rememberMe) {
           localStorage.setItem("token", token);
           localStorage.setItem("userId", userId);
           localStorage.setItem("Username", username);
+          localStorage.setItem("password", password);
         } else {
           localStorage.setItem("token", token);
           sessionStorage.setItem("token", token);
@@ -67,7 +66,7 @@ const Login = () => {
         alert(data.message || "Login failed");
       }
     } catch (error) {
-      console.error("Login error:", error);
+      console.error("Login error:" + error);
       alert("Something went wrong. Try again.");
     }
   };
@@ -150,9 +149,12 @@ const Login = () => {
                   <span className="ml-2">Remember Me</span>
                 </label>
                 <a
-                  href="#"
+                  href="/forgotPassword"
                   className="text-sm text-yellow-500 hover:text-yellow-700"
-                  onClick={() => setShowForgotPassword(true)}
+                  onClick={(e) => {
+                    e.preventDefault(); // prevents "#" navigation
+                    navigate("/forgotPassword");
+                  }}
                 >
                   Forgot Password?
                 </a>

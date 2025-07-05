@@ -1,141 +1,56 @@
-import React, { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import "./users.css";
-import { FaEllipsisV, FaPencilAlt, FaTrash } from "react-icons/fa";
-import { TfiControlSkipBackward, TfiControlSkipForward } from "react-icons/tfi";
-import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
-
 import TableComponent from "./TableComponent";
+import "./users.css";
 
 const User = () => {
   const navigate = useNavigate();
- 
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [selectedClient, setSelectedClient] = useState(null);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [tabIndex, setTabIndex] = useState(0);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const handleItemsPerPageChange = (value) => {
-    setItemsPerPage(parseInt(value, 10));
-    setCurrentPage(1);
-  };
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const apiURL = import.meta.env.VITE_API_BASE_URL;
+        const response = await fetch(`${apiURL}/users`, {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+        if (!response.ok) {
+          throw new Error("Failed to fetch users");
+        }
+        const data = await response.json();
+        setUsers(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const clients = [
-    {
-      
-      Name: "Satyam",
-      Email: "icici@example.com",
-      Organization: "ICICI",
-      contact: "9092347820",
-      Role: "Admin",
-      CreatedOn: "2024-08-21",
-      status: "Active",
-      category: "Users",
-    },
-    {
-      
-      Name: "Satyam",
-      Email: "icici@example.com",
-      Organization: "ICICI",
-      contact: "9092347820",
-      Role: "Admin",
-      CreatedOn: "2024-08-21",
-      status: "Inactive",
-      category: "Users",
-    },
-    {
-      
-      Name: "Satyam",
-      Email: "icici@example.com",
-      Organization: "ICICI",
-      contact: "9092347820",
-      Role: "Admin",
-      CreatedOn: "2024-08-21",
-      status: "Inactive",
-      category: "Users",
-    },
-    {
-      
-      Name: "Satyam",
-      Email: "icici@example.com",
-      Organization: "ICICI",
-      contact: "9092347820",
-      Role: "Admin",
-      CreatedOn: "2024-08-21",
-      status: "Inactive",
-      category: "Users",
-    },
-    {
-      
-      Name: "Satyam",
-      Email: "icici@example.com",
-      Organization: "ICICI",
-      contact: "9092347820",
-      Role: "Admin",
-      CreatedOn: "2024-08-21",
-      status: "Inactive",
-      category: "Users",
-    },
-    {
-      
-      Name: "Satyam",
-      Email: "icici@example.com",
-      Organization: "ICICI",
-      contact: "9092347820",
-      Role: "Admin",
-      CreatedOn: "2024-08-21",
-      status: "Inactive",
-      category: "Users",
-    },
-    {
-      
-      Name: "Satyam",
-      Email: "icici@example.com",
-      Organization: "ICICI",
-      contact: "9092347820",
-      Role: "Admin",
-      CreatedOn: "2024-08-21",
-      status: "Inactive",
-      category: "Users",
-    },
-    {
-      
-      Name: "Satyam",
-      Email: "icici@example.com",
-      Organization: "ICICI",
-      contact: "9092347820",
-      Role: "Admin",
-      CreatedOn: "2024-08-21",
-      status: "Inactive",
-      category: "Users",
-    },
-    {
-    
-    Name: "Satyam",
-    Email: "icici@example.com",
-    Organization: "ICICI",
-    contact: "9092347820",
-    Role: "Admin",
-    CreatedOn: "2024-08-21",
-    status: "Active",
-    category: "Users"
-  }
-    // Add more client data here...
-  ];
+    fetchUsers();
+  }, []);
 
   return (
-    <>
-      <div className="component-body">
-        <h1 className="page-header select-none">User Management</h1>
-        <div className="w-full mt-4">
-          {/* Directly include the content you want to display */}
-          <TableComponent clients={clients.filter((client) => client.category === "Users")} />
-        </div>
-       
+    <div className="component-body">
+      <h1 className="page-header select-none">User Management</h1>
+      <div className="w-full mt-4">
+        {loading ? (
+          <p className="text-white">Loading users...</p>
+        ) : error ? (
+          <p className="text-red-600">Error: {error}</p>
+        ) : (
+          <TableComponent users={users} />
+        )}
       </div>
-    </>
+    </div>
   );
-}
+};
 
 export default User;
+export const handleCreateUser = () => {
+  navigate("/create-user");
+};

@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { useEffect, useRef, useState } from "react";
+import { FaEllipsisV, FaPencilAlt, FaTrash } from "react-icons/fa";
 import { IoFilter } from "react-icons/io5";
-import { FaEllipsisV, FaTrash, FaPencilAlt } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
+import "../../assets/styles/common.css";
 import useClickAway from "../hooks/useClickAway";
 import "./client.css";
-import "../../assets/styles/common.css";
-
+import SuccessPopup from "./successPopUP";
 const Client = () => {
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(null);
@@ -14,11 +15,48 @@ const Client = () => {
   const [selectedOption, setSelectedOption] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const modalRef = useRef(null);
+  const [searchQuery, setSearchQuery] = useState(""); //search query state
+  const [clients, setClients] = useState([]);
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
 
   const options = [
     { value: "active", label: "Active" },
     { value: "inactive", label: "Inactive" },
   ];
+
+  // Check if coming from create client page with success
+  useEffect(() => {
+    if (location.state?.clientCreated) {
+      setShowSuccessPopup(true);
+      // Clear the state to prevent showing popup on refresh
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
+
+  useEffect(() => {
+    const fetchClients = async () => {
+      const apiURL = import.meta.env.VITE_API_BASE_URL;
+      console.log("API URL:", apiURL);
+      try {
+        const res = await axios.get(`${apiURL}/client`);
+        console.log("Fetched clients from backend:", res.data);
+        //setClients(res.data);
+
+        // Ensure the data is an array
+        if (Array.isArray(res.data)) {
+          setClients(res.data);
+        } else {
+          setClients([]); // fallback
+          console.error("Expected an array but got:", typeof res.data);
+        }
+      } catch (err) {
+        console.error("Error fetching clients:", err);
+        setClients([]);
+      }
+    };
+
+    fetchClients();
+  }, []);
 
   const handleSelect = (option) => {
     setSelectedOption(option.value);
@@ -39,48 +77,48 @@ const Client = () => {
     };
   }, [dropdownOpen]);
 
-  const clients = [
-    {
-      clientName: "ICICI Bank",
-      clientId: "SB26621F62",
-      locations: "066",
-      contact: "9092347820",
-      email: "arunram12@gmail.com",
-      status: "Active",
-    },
-    {
-      clientName: "UNION Bank",
-      clientId: "SB26621F63",
-      locations: "066",
-      contact: "9092347820",
-      email: "arunram12@gmail.com",
-      status: "Active",
-    },
-    {
-      clientName: "HDFC Bank",
-      clientId: "SB26621F64",
-      locations: "066",
-      contact: "9092347820",
-      email: "arunram12@gmail.com",
-      status: "Active",
-    },
-    {
-      clientName: "SBI Bank",
-      clientId: "SB26621F65",
-      locations: "066",
-      contact: "9092347820",
-      email: "arunram12@gmail.com",
-      status: "Active",
-    },
-    {
-      clientName: "Hitachi Payment Services",
-      clientId: "SB26621F66",
-      locations: "066",
-      contact: "9092347820",
-      email: "arunram12@gmail.com",
-      status: "Active",
-    },
-  ];
+  // const clients = [
+  //   {
+  //     clientName: "ICICI Bank",
+  //     clientId: "SB26621F62",
+  //     locations: "066",
+  //     contact: "9092347820",
+  //     email: "arunram12@gmail.com",
+  //     status: "Active",
+  //   },
+  //   {
+  //     clientName: "UNION Bank",
+  //     clientId: "SB26621F63",
+  //     locations: "066",
+  //     contact: "9092347820",
+  //     email: "arunram12@gmail.com",
+  //     status: "Active",
+  //   },
+  //   {
+  //     clientName: "HDFC Bank",
+  //     clientId: "SB26621F64",
+  //     locations: "066",
+  //     contact: "9092347820",
+  //     email: "arunram12@gmail.com",
+  //     status: "Active",
+  //   },
+  //   {
+  //     clientName: "SBI Bank",
+  //     clientId: "SB26621F65",
+  //     locations: "066",
+  //     contact: "9092347820",
+  //     email: "arunram12@gmail.com",
+  //     status: "Active",
+  //   },
+  //   {
+  //     clientName: "Hitachi Payment Services",
+  //     clientId: "SB26621F66",
+  //     locations: "066",
+  //     contact: "9092347820",
+  //     email: "arunram12@gmail.com",
+  //     status: "Active",
+  //   },
+  // ];
 
   const handleRowClick = (clientId) => {
     navigate(`/client-details/${clientId}`);
@@ -108,7 +146,42 @@ const Client = () => {
     setSelectedClient(null);
   };
 
+  const handleCloseSuccessPopup = () => {
+    setShowSuccessPopup(false);
+  };
+
   useClickAway(modalRef, () => setDeleteModalOpen(false));
+
+  // Filter clients based on search query
+  const filteredClients = Array.isArray(clients)
+    ? clients.filter((client) => {
+        const query = searchQuery.toLowerCase();
+
+        const matchesSearch =
+          client.clientName?.toLowerCase().includes(query) ||
+          client.clientId?.toString().toLowerCase().includes(query);
+
+        const matchesStatus =
+          selectedOption === "" ||
+          client.status?.toLowerCase() === selectedOption;
+        // return (
+        //   client.clientName.toLowerCase().includes(query) ||
+        //   client.clientId.toLowerCase().includes(query)
+        // );
+
+        return matchesSearch && matchesStatus;
+      })
+    : [];
+
+  // Helper function to get status color
+  const getStatusColor = (status) => {
+    if (status?.toLowerCase() === "active") {
+      return "#10B981"; // Green color
+    } else if (status?.toLowerCase() === "inactive") {
+      return "#EF4444"; // Red color
+    }
+    return "#6B7280"; // Default gray color
+  };
 
   return (
     <div className="component-body">
@@ -124,6 +197,8 @@ const Client = () => {
               placeholder="Search Client..."
               className="searchbar-text"
               style={{ paddingRight: "3rem" }}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
             />
             <lord-icon
               src="https://cdn.lordicon.com/pagmnkiz.json"
@@ -158,7 +233,14 @@ const Client = () => {
                 </div>
               )}
             </div>
-            <div className="custom-reset" onClick={() => handleSelect("")}>
+            <div
+              className="custom-reset"
+              onClick={() => {
+                setSelectedOption(""); // clear status filter
+                setSearchQuery(""); // clear search box
+                setIsOpen(false); // close dropdown if open
+              }}
+            >
               <lord-icon
                 src="https://cdn.lordicon.com/rsbokaso.json"
                 trigger="hover"
@@ -177,31 +259,45 @@ const Client = () => {
                 <th className="client-table-header">Client Name</th>
                 <th className="client-table-header">Client ID</th>
                 <th className="client-table-header">No. of Locations</th>
-                <th className="client-table-header">Contact Number</th>
-                <th className="client-table-header">E-mail ID</th>
+                <th className="client-table-header">Registration Number</th>
+                {/* <th className="client-table-header">Contact Number</th>
+                <th className="client-table-header">E-mail ID</th> */}
                 <th className="client-table-header">Status</th>
               </tr>
             </thead>
             <tbody>
-              {clients.map((client, index) => (
+              {filteredClients.map((client, index) => (
                 <tr key={index} className="client-table-row text">
                   <td
                     className="client-table-cell flex items-center"
                     onClick={() => handleRowClick(client.clientId)}
+                    style={{ paddingLeft: "2rem" }}
                   >
-                    <img
-                      src={`https://via.placeholder.com/30`}
-                      alt="client avatar"
-                      className="w-8 h-8 rounded-full mr-2"
-                    />
-                    {client.clientName}
+                    <div className="flex items-center">
+                      <img
+                        src={client.logoUrl || "https://via.placeholder.com/30"}
+                        alt={`${client.clientName} logo`}
+                        className="w-8 h-8 rounded-full mr-2"
+                      />
+                      {client.clientName}
+                    </div>
                   </td>
                   <td className="client-table-cell">{client.clientId}</td>
                   <td className="client-table-cell">{client.locations}</td>
-                  <td className="client-table-cell">{client.contact}</td>
-                  <td className="client-table-cell">{client.email}</td>
+                  <td className="client-table-cell">{client.regNumber}</td>
+
+                  {/* <td className="client-table-cell">{client.contact}</td>
+                  <td className="client-table-cell">{client.email}</td> */}
                   <td className="client-table-cell relative flex items-center">
-                    {client.status}
+                    <span
+                      style={{
+                        color: getStatusColor(client.status),
+                        fontWeight: "500",
+                      }}
+                    >
+                      {client.status}
+                    </span>
+
                     <FaEllipsisV
                       className="ml-2 cursor-pointer"
                       onClick={(e) => toggleDropdown(index, e)}
@@ -238,7 +334,8 @@ const Client = () => {
                 <td colSpan="6" className="p-2">
                   <div className="flex justify-end">
                     <button
-                      className="font-bold px-4 py-2 bg-cyan-500 hover:bg-cyan-600 rounded-lg"
+                      className="font-bold px-4 py-2 text-black rounded-lg hover:opacity-90 transition duration-300"
+                      style={{ backgroundColor: "#D2DE07" }}
                       onClick={() => navigate("/create-client")}
                     >
                       + Create Client
@@ -276,6 +373,13 @@ const Client = () => {
           </div>
         </div>
       )}
+
+      {/* Success Popup */}
+      <SuccessPopup
+        isOpen={showSuccessPopup}
+        onClose={handleCloseSuccessPopup}
+        message="Client Created Successfully"
+      />
     </div>
   );
 };

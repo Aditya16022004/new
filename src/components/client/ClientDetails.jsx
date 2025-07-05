@@ -1,14 +1,35 @@
-import React, { useState } from "react";
+import axios from "axios";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Tab, Tabs, TabList, TabPanel } from "react-tabs";
+import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
 import "react-tabs/style/react-tabs.css";
+import "../../assets/styles/common.css";
 import Dashboard from "../dashboard/Dashboard";
 import "./client.css";
-import "../../assets/styles/common.css";
 
 const ClientDetails = () => {
   const { clientId } = useParams();
   const [tabIndex, setTabIndex] = useState(0);
+  const [clientData, setClient] = useState(null);
+
+  useEffect(() => {
+    const fetchClientDetails = async () => {
+      try {
+        const apiURL = import.meta.env.VITE_API_BASE_URL;
+        const response = await axios.get(`${apiURL}/client/${clientId}`);
+        console.log("Client details fetched:", response.data);
+        setClient(response.data);
+      } catch (error) {
+        console.error("Error fetching client details:", error);
+      }
+    };
+
+    fetchClientDetails();
+  }, [clientId]);
+
+  if (!clientData) {
+    return <div className="component-body">Loading client details...</div>;
+  }
 
   return (
     <div className="component-body">
@@ -19,7 +40,7 @@ const ClientDetails = () => {
         <div className="item-container">
           <div className="card-item">
             <img
-              src="../src/assets/img/diebold.jpg"
+              src={clientData.logo_url || "https://via.placeholder.com/100"}
               alt="Logo"
               className="client-image"
             />
@@ -27,32 +48,32 @@ const ClientDetails = () => {
           </div>
           <div className="card-item">
             <span>Client Name</span>
-            <span className="font-bold pt-2">Diebold</span>
+            <span className="font-bold pt-2">{clientData.org_name}</span>
             <div className="divider-line"></div>
           </div>
           <div className="card-item hidden-1">
             <span>Contact Person</span>
-            <span className="font-bold pt-2">Saujeet</span>
+            <span className="font-bold pt-2">{clientData.contact_person_name || "N/A"}</span>
             <div className="divider-line"></div>
           </div>
           <div className="card-item hidden-1">
             <span>Contact Number</span>
-            <span className="font-bold pt-2">+91 9773336701</span>
+            <span className="font-bold pt-2">{clientData.contact_person_mobile || "N/A"}</span>
             <div className="divider-line"></div>
           </div>
           <div className="card-item hidden">
             <span>Created Date</span>
-            <span className="font-bold pt-2">29 July 2024</span>
+            <span className="font-bold pt-2">{new Date(clientData.created_at).toLocaleDateString()}</span>
             <div className="divider-line"></div>
           </div>
           <div className="card-item">
             <span>Status</span>
-            <span className="font-bold pt-2">Active</span>
+            <span className="font-bold pt-2">{clientData.is_active ? "Active" : "Inactive"}</span>
           </div>
         </div>
       </div>
 
-      {/* Tabs Section */}
+      Tabs Section
       <div className="w-full mt-4">
         <Tabs selectedIndex={tabIndex} onSelect={(index) => setTabIndex(index)}>
           <TabList>

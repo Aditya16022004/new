@@ -20,3 +20,29 @@ body {
   background: #737b8d;
   border-radius: 4px;
 }
+
+
+
+body {
+  @apply bg-[#0a101f] text-neutral-300;
+}
+
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-track {
+  margin-top: 4px;
+  background: #172547;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #737b8d;
+  border-radius: 4px;
+}
+
+/* New scrollable container styles */
+.scrollable-container {
+  max-height: 500px;
+  overflow-y: auto;
+}

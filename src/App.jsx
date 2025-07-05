@@ -15,6 +15,13 @@ import AddDevice from "./components/device/AddDevice";
 import Users from "./components/user/Users";
 
 import Register from "./components/login/Register"; // Import SignUp component
+import OtpVerification from "./components/login/OtpVerification"; // Import OtpVerification component
+import ResetPassword from "./components/login/ResetPassword"; // Import ResetPassword component
+import ForgotPassword from "./components/login/ForgotPassword";
+
+import CreateUser from "./components/user/CreateUser";
+
+import EditUser from "./components/user/EditUser";
 
 export default function App() {
   const bgColor = "#0F172B";
@@ -23,23 +30,28 @@ export default function App() {
   return (
     <Router>
       <Routes>
-        
+
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgotPassword" element={<ForgotPassword />} />
+        <Route path="/otpVerification" element={<OtpVerification />} />
+        <Route path="/resetPassword" element={<ResetPassword />} />
         <Route
           element={<Navbar bgColor={bgColor} textColor={textColor} />}
         >
-          
+
           <Route path="dashboard" element={<Dashboard title="Dashboard" />} />
           <Route path="client" element={<Client />} />
           <Route path="client-details/:clientId" element={<ClientDetails />} />
           <Route path="create-client" element={<CreateClient />} />
           <Route path="edit-client/:clientId" element={<EditClient />} />
           <Route path="user" element={<Users />} />
+          <Route path="edit-user/:userId" element={<EditUser />} />
+          <Route path="create-user" element={<CreateUser />} />
           <Route path="alert" element={<Alert />} />
           <Route path="device-list" element={<Devicelist />} />
           <Route path="location" element={<Location />} />
-          
+
           <Route
             path="Location-details/:locationId"
             element={<LocationDetails />}
