@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import TableComponent from "./TableComponent";
@@ -6,7 +7,6 @@ import "./users.css";
 const User = () => {
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -26,8 +26,6 @@ const User = () => {
         setUsers(data);
       } catch (err) {
         setError(err.message);
-      } finally {
-        setLoading(false);
       }
     };
 
@@ -38,10 +36,8 @@ const User = () => {
     <div className="component-body">
       <h1 className="page-header select-none">User Management</h1>
       <div className="w-full mt-4">
-        {loading ? (
-          <p className="text-white">Loading users...</p>
-        ) : error ? (
-          <p className="text-red-600">Error: {error}</p>
+        {error ? (
+          <p className="text-red-600">{error}</p>
         ) : (
           <TableComponent users={users} />
         )}
@@ -51,6 +47,9 @@ const User = () => {
 };
 
 export default User;
+
+// Move this inside the component if you want to use navigate()
 export const handleCreateUser = () => {
+  const navigate = useNavigate();
   navigate("/create-user");
 };

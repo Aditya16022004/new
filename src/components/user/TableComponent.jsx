@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import PropTypes from "prop-types";
 import {
@@ -27,6 +27,37 @@ const TableComponent = ({ users }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState("");
+  const [showPopup, setShowPopup] = useState(false);
+  const filterRef = useRef(null);
+
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setDropdownOpen(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutsideFilter = (event) => {
+      if (filterRef.current && !filterRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutsideFilter);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutsideFilter);
+    };
+  }, []);
+
 
   const options = [
     { value: "", label: "All" },
@@ -34,6 +65,7 @@ const TableComponent = ({ users }) => {
     { value: "Inactive", label: "Inactive" },
   ];
 
+  // 1. Filter users
   const filteredUsers = users.filter((user) =>
     (
       selectedFilter === "" ||
@@ -44,14 +76,21 @@ const TableComponent = ({ users }) => {
       `${user.fname} ${user.lname}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.contact_no?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.role_name?.toLowerCase().includes(searchTerm.toLowerCase())
+      user.role_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.username?.toLowerCase().includes(searchTerm.toLowerCase())
     )
   );
 
+  // 2. Apply pagination
   const paginatedUsers = filteredUsers.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
+
+  // 3. Reset page on filter/search change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedFilter]);
 
   const handleCreateUser = () => navigate("/create-user");
 
@@ -60,35 +99,53 @@ const TableComponent = ({ users }) => {
     setDropdownOpen(dropdownOpen === index ? null : index);
   };
 
-  const handleEdit = (userId, e) => {
+  const handleEdit = (id, e) => {
     e.stopPropagation();
-    navigate(`/edit-user/${userId}`);
+    if (!id || id === "undefined") {
+      alert("Invalid user ID");
+      return;
+    }
+    navigate(`/edit-user/${id}`);
   };
 
-  const handleDelete = (userId, e) => {
+  const handleDelete = (id, e) => {
     e.stopPropagation();
-    setSelectedUser(userId);
+    console.log("Selected User ID:", id); // Debugging
+    setSelectedUser(id);
     setDeleteModalOpen(true);
   };
 
   const confirmDelete = async () => {
     try {
       const apiURL = import.meta.env.VITE_API_BASE_URL;
-      const response = await fetch(`${apiURL}/users/${selectedUser}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-      if (!response.ok) throw new Error("Failed to delete user");
-      window.location.reload(); // Reload to refresh user list
+      const deleted_by = localStorage.getItem("userId");
+
+      const response = await fetch(
+        `${apiURL}/users/${selectedUser}?deleted_by=${deleted_by}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) throw new Error(result.error || "Failed to delete user");
+
+      setShowPopup(true);
+      setTimeout(() => setShowPopup(false), 5000);
+      window.location.reload(); // or call fetchUsers() to reload data without full refresh
     } catch (error) {
       console.error("Delete failed:", error.message);
+      alert("An error occurred: " + error.message);
     } finally {
       setDeleteModalOpen(false);
       setSelectedUser(null);
     }
   };
+
 
   const handleSelect = (option) => {
     setSelectedFilter(option.value);
@@ -99,6 +156,24 @@ const TableComponent = ({ users }) => {
   return (
     <>
       <div className="flex-1 overflow-y-auto pt-4 w-full px-4">
+        {/* Popup */}
+        {showPopup && (
+          <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50">
+            <div className="bg-[#0c1220] text-white px-10 py-10 rounded-2xl shadow-2xl w-[500px] relative text-center">
+              <span
+                className="absolute top-4 right-6 text-gray-400 text-2xl cursor-pointer"
+                onClick={() => setShowPopup(false)}
+              >
+                ×
+              </span>
+              <div className="bg-green-500 w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6">
+                ✅
+              </div>
+              <h2 className="text-2xl font-semibold mb-2">User Deleted Successfully</h2>
+              <p className="text-base text-slate-400">Redirecting to user list...</p>
+            </div>
+          </div>
+        )}
         {/* Search and Filter */}
         <div className="flex justify-end gap-3 mb-4">
           <input
@@ -109,7 +184,7 @@ const TableComponent = ({ users }) => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
 
-          <div className="relative">
+          <div className="relative" ref={filterRef}>
             <div
               className="flex items-center gap-2 px-4 py-2 border border-gray-600 rounded-md bg-[#0a101f] text-white cursor-pointer"
               onClick={() => setIsOpen(!isOpen)}
@@ -176,18 +251,19 @@ const TableComponent = ({ users }) => {
                     />
                     {dropdownOpen === index && (
                       <div
+                        ref={dropdownRef}
                         className="absolute right-0 mt-2 w-32 bg-[#0f172b] rounded-md shadow-lg z-10"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div
                           className="flex items-center justify-between py-2 px-4 hover:bg-[#1a253f] cursor-pointer rounded-md"
-                          onClick={(e) => handleEdit(user.userid, e)}
+                          onClick={(e) => handleEdit(user.id, e)}
                         >
                           Edit <FaPencilAlt className="ml-2" />
                         </div>
                         <div
                           className="flex items-center justify-between py-2 px-4 hover:bg-[#1a253f] cursor-pointer rounded-md"
-                          onClick={(e) => handleDelete(user.userid, e)}
+                          onClick={(e) => handleDelete(user.id, e)}
                         >
                           Delete <FaTrash className="ml-2" />
                         </div>
@@ -219,21 +295,31 @@ const TableComponent = ({ users }) => {
                     </div>
 
                     <div className="text-white">
-                      Page {currentPage} of{" "}
-                      {Math.ceil(filteredUsers.length / itemsPerPage)}
+                      Page {currentPage} of {Math.ceil(filteredUsers.length / itemsPerPage)}
                     </div>
 
                     <div className="flex items-center gap-2 text-white">
                       <button onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>
                         <TfiControlSkipBackward />
                       </button>
-                      <button onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))} disabled={currentPage === 1}>
+                      <button
+                        onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                        disabled={currentPage === 1}
+                      >
                         <IoIosArrowBack />
                       </button>
-                      <button onClick={() => setCurrentPage((p) => Math.min(p + 1, Math.ceil(filteredUsers.length / itemsPerPage)))} disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)}>
+                      <button
+                        onClick={() =>
+                          setCurrentPage((p) => Math.min(p + 1, Math.ceil(filteredUsers.length / itemsPerPage)))
+                        }
+                        disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)}
+                      >
                         <IoIosArrowForward />
                       </button>
-                      <button onClick={() => setCurrentPage(Math.ceil(filteredUsers.length / itemsPerPage))} disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)}>
+                      <button
+                        onClick={() => setCurrentPage(Math.ceil(filteredUsers.length / itemsPerPage))}
+                        disabled={currentPage === Math.ceil(filteredUsers.length / itemsPerPage)}
+                      >
                         <TfiControlSkipForward />
                       </button>
                     </div>
@@ -245,14 +331,15 @@ const TableComponent = ({ users }) => {
         </div>
 
         {/* Floating Button */}
-        <div className="w-full flex justify-end mt-6">
-  <button
-    onClick={handleCreateUser}
-    className="bg-[#D2DE07] text-black font-bold py-2 px-4 rounded-md shadow-md hover:brightness-110 transition"
-  >
-    + Create User
-  </button>
-</div>
+        {/* Floating Create User Button - Fixed Position */}
+        <div className="fixed bottom-6 right-6 z-50">
+          <button
+            onClick={handleCreateUser}
+            className="bg-[#D2DE07] text-black font-bold py-2 px-4 rounded-md shadow-md hover:brightness-110 transition"
+          >
+            + Create User
+          </button>
+        </div>
 
 
         {/* Delete Modal */}
@@ -262,16 +349,10 @@ const TableComponent = ({ users }) => {
               <h2 className="text-lg font-bold mb-4">Confirm Delete</h2>
               <p className="mb-4">Are you sure you want to delete this user?</p>
               <div className="flex justify-end gap-2">
-                <button
-                  className="bg-gray-600 px-4 py-2 rounded"
-                  onClick={() => setDeleteModalOpen(false)}
-                >
+                <button className="bg-gray-600 px-4 py-2 rounded" onClick={() => setDeleteModalOpen(false)}>
                   Cancel
                 </button>
-                <button
-                  className="bg-red-600 px-4 py-2 rounded"
-                  onClick={confirmDelete}
-                >
+                <button className="bg-red-600 px-4 py-2 rounded" onClick={confirmDelete}>
                   Delete
                 </button>
               </div>
@@ -286,7 +367,7 @@ const TableComponent = ({ users }) => {
 TableComponent.propTypes = {
   users: PropTypes.arrayOf(
     PropTypes.shape({
-      userid: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
       username: PropTypes.string,
       fname: PropTypes.string,
       lname: PropTypes.string,
@@ -303,4 +384,3 @@ TableComponent.propTypes = {
 };
 
 export default TableComponent;
-

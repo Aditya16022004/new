@@ -6,7 +6,8 @@ export const verifyToken = async () => {
   if (!token) return { valid: false };
 
   try {
-    await axios.get("http://localhost:5000/api/dashboard", {
+    const apiURL = import.meta.env.VITE_API_BASE_URL;
+    await axios.get(`${apiURL}/dashboard`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },

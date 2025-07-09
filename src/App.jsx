@@ -46,7 +46,7 @@ export default function App() {
           <Route path="create-client" element={<CreateClient />} />
           <Route path="edit-client/:clientId" element={<EditClient />} />
           <Route path="user" element={<Users />} />
-          <Route path="edit-user/:userId" element={<EditUser />} />
+          <Route path="edit-user/:id" element={<EditUser />} />
           <Route path="create-user" element={<CreateUser />} />
           <Route path="alert" element={<Alert />} />
           <Route path="device-list" element={<Devicelist />} />

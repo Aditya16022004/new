@@ -9,28 +9,29 @@ import BarChartComponent from "./BarChartComponent";
 import "./dashboard.css";
 import "../../assets/styles/common.css";
 
-const Dashboard = ({title}) => {
+const Dashboard = ({ title }) => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const verifyToken = async () => {
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem("token") || localStorage.getItem("token");
       if (!token) {
         navigate("/");
         return;
       }
-      
+
       try {
         await axios.get(`${import.meta.env.VITE_API_BASE_URL}/dashboard`, {
           headers: {
             authorization: `${token}`,
-          },  
+          },
         });
         setLoading(false);
       } catch (error) {
         console.error("Token verification failed:", error);
         localStorage.removeItem("token");
+        sessionStorage.removeItem("token");
         navigate("/");
       }
     };

@@ -58,7 +58,7 @@ const ResetPassword = () => {
       });
 
       const data = await response.json();
-      setMessage(data.message);
+      // setMessage(data.message);
 
       if (response.ok && data.success) {
         setShowPopup(true);

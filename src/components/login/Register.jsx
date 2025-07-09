@@ -1,33 +1,33 @@
 import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
-import React, { useState,useEffect } from "react"; 
-import { Eye, EyeOff } from "lucide-react"; 
+import React, { useState, useEffect } from "react";
+import { Eye, EyeOff } from "lucide-react";
 const Register = () => {
   const navigate = useNavigate();
   const [usernameError, setUsernameError] = useState("");
-  const [fnameError, setfnameError] = useState(""); 
+  const [fnameError, setfnameError] = useState("");
   const [fname, setfname] = useState(""); // State to hold first name 
 
   const [lnameError, setlnameError] = useState("");
   const [lname, setlname] = useState(""); // State to hold last name
 
   const [username, setUsername] = useState(""); // State to hold username
- 
+
   // State to hold countries and selected country
   const [countries, setCountries] = useState([]);
   const [selectedCountry, setSelectedCountry] = useState(""); // hold selected value
 
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
-  
+
   const [formErrors, setFormErrors] = useState({});
   const [address, setAddress] = useState("");
   const [addressError, setAddressError] = useState("");
-  const [genderError,setGenderError] = useState("");
-  const [gender,setgender]= useState("");
+  const [genderError, setGenderError] = useState("");
+  const [gender, setgender] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
-const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showPopup, setShowPopup] = useState(false);
 
   // State to hold entities and selected entity
   const [entities, setEntities] = useState([]);
@@ -45,7 +45,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState(""); // State to hold confirm password
   const [confirmPasswordError, setConfirmPasswordError] = useState(""); // State to hold confirm password error
 
-  const[individualOrg, setIndividualOrg] = useState(""); // State to hold individual/organization
+  const [individualOrg, setIndividualOrg] = useState(""); // State to hold individual/organization
   const [individualOrgError, setIndividualOrgError] = useState(""); // State to hold individual/organization error
 
   const [countryCode, setCountryCode] = useState(""); // NEW: Holds selected country code (e.g., +91)
@@ -60,19 +60,19 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
       setAddressError("");
     }
   };
-  
-  
+
+
   const validateGender = (value) => {
     if (!value.trim()) {
       setGenderError("Gender is required.");
-    }  else {
+    } else {
       setGenderError("");
     }
   };
-  
 
-  
-  
+
+
+
   const validateUsername = (value) => {
     if (!value.trim()) {
       setUsernameError("Username is required");
@@ -100,7 +100,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const validatePhone = (value) => {
     const numberPart = value.replace(countryCode, "").replace(/\D/g, "");
-  
+
     if (!numberPart.trim()) {
       setPhoneError("Phone number is required");
     } else if (numberPart.length !== 10) {
@@ -109,7 +109,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
       setPhoneError("");
     }
   };
-  
+
   const validateNewPassword = (value) => {
     //const confirmPasswordValue = document.getElementById("confirmPassword").value.trim();
     if (!value.trim()) {
@@ -164,7 +164,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const validateEmail = (value) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  
+
     if (!value.trim()) {
       setEmailError("Email is required");
     } else if (!emailRegex.test(value)) {
@@ -173,12 +173,12 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
       setEmailError(""); // Clear if valid
     }
   };
-  
+
   // Fetch countries and entities on component mount
   useEffect(() => {
-    const fetchCountries = async () => {  
+    const fetchCountries = async () => {
       try {
-        
+
         const apiUrl = import.meta.env.VITE_API_BASE_URL;
         console.log("API URL:", apiUrl);
         const response = await fetch(`${apiUrl}/countries`, {
@@ -212,7 +212,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
         const data = await response.json();
         setEntities(data);
       } catch (error) {
-        console.error("Error fetching entities:", error); 
+        console.error("Error fetching entities:", error);
       }
     };
     fetchEntities();
@@ -224,7 +224,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const validateForm = () => {
     const errors = {};
-  
+
     const username = document.getElementById("username").value.trim();
     const email = document.getElementById("email").value.trim();
     const phone = document.getElementById("phone").value.trim();
@@ -246,35 +246,35 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     if (!selectedCountry) errors.country = "Country is required";
     if (!selectedEntity) errors.individualOrg = "Entity is required";
     if (!address) errors.address = "Address is required";
-    if (!gender) errors.gender = "Gender is required";  
+    if (!gender) errors.gender = "Gender is required";
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
-  
+
 
 
   // Function to handle registration
-  const handleSignup = async() => {
+  const handleSignup = async () => {
     // Handle registration logic here
-    
+
     // Get values from input fields
-    const username=document.getElementById("username").value; 
-    const email=document.getElementById("email").value;
-    const phone=document.getElementById("phone").value;
-    const newPassword=document.getElementById("newPassword").value;
-    const confirmPassword=document.getElementById("confirmPassword").value;
-    const country=document.getElementById("country").value;
+    const username = document.getElementById("username").value;
+    const email = document.getElementById("email").value;
+    const phone = document.getElementById("phone").value;
+    const newPassword = document.getElementById("newPassword").value;
+    const confirmPassword = document.getElementById("confirmPassword").value;
+    const country = document.getElementById("country").value;
     console.log("selectedCountry raw value:", selectedCountry);
     const countryValue = selectedCountry ? parseInt(selectedCountry, 10) : null;
-    
-    const address=document.getElementById("address").value;
-    const lname=document.getElementById("lname").value;
-    const fname=document.getElementById("fname").value;
-    const gender=document.getElementById("gender").value;
-    const individualOrg=document.getElementById("individualOrg").value;
+
+    const address = document.getElementById("address").value;
+    const lname = document.getElementById("lname").value;
+    const fname = document.getElementById("fname").value;
+    const gender = document.getElementById("gender").value;
+    const individualOrg = document.getElementById("individualOrg").value;
     const individualOrgValue = selectedEntity ? parseInt(selectedEntity, 10) : null;
-  
+
 
     if (!validateForm()) {
       return; // stop if validation fails
@@ -295,7 +295,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     });
 
 
-    try{
+    try {
       // const response =await fetch("http://localhost:5000/register", {
       //   method: "POST",
       //   headers: {
@@ -312,14 +312,14 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ username, fname, lname,gender, phone, email, country: countryValue, newPassword, confirmPassword, address, individualOrg:individualOrgValue }),
+        body: JSON.stringify({ username, fname, lname, gender, phone, email, country: countryValue, newPassword, confirmPassword, address, individualOrg: individualOrgValue }),
       });
-      const data=await  response.json();
+      const data = await response.json();
       console.log("Register API Response:", data);
 
 
       if (response.ok) {
-      
+
         if (data.errors) {
           setUsernameError(data.errors.username || "");
           setEmailError(data.errors.email || "");
@@ -335,32 +335,47 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
         } else {
           setUsernameError("");
           setEmailError("");
-          alert("Registration successful! Please log in.");
-          navigate("/");
+
+          // Registration successful, show popup
+          setShowPopup(true);
+          setTimeout(() => {
+            // alert("Registration successful! Please log in.");
+            navigate("/");
+          }, 5000);
         }
-       
-        
-      
       } else {
         alert(data.message || "Login failed");
       }
-     
-      
 
-   
-
-  
-     
-    }catch(error){
+    } catch (error) {
       console.error("Registration error:", error);
       alert("Something went wrong. Please try again.");
     }
-
-    
   };
 
   return (
     <div className="flex flex-col md:flex-row h-screen bg-[#55585d]">
+      {showPopup && (
+        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50">
+          <div className="bg-[#0c1220] text-white px-10 py-10 rounded-2xl shadow-2xl w-[500px] relative text-center">
+            <span
+              className="absolute top-4 right-6 text-gray-400 text-2xl cursor-pointer"
+              onClick={() => setShowPopup(false)}
+            >
+              ×
+            </span>
+            <div className="bg-green-500 w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6">
+              ✅
+            </div>
+            <h2 className="text-2xl font-semibold mb-2">
+              Registration Successful
+            </h2>
+            <p className="text-gray-300 mb-4">
+              You can now log in with your credentials.
+            </p>
+          </div>
+        </div>
+      )}
       <div className="w-full md:w-3/5 relative h-2/5 md:h-full">
         <img
           src="src/assets/img/login/login.png"
@@ -383,17 +398,17 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
             Sign Up
           </h2>
           <div className="scrollable-container max-h-[400px] overflow-y-auto">
-          <form className="w-full max-w-md space-y-4">
-          <div className=" text-white ">
-            
+            <form className="w-full max-w-md space-y-4">
+              <div className=" text-white ">
+
                 <label className="block text-start text-sm mb-2" htmlFor="username">
                   Username *
                 </label>
                 <input
                   className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                   id="username"
-                  
-                 onChange={(e) => {
+
+                  onChange={(e) => {
                     const val = e.target.value;
                     setUsername(val);
                     if (usernameError) validateUsername(val); // live clear
@@ -402,18 +417,18 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                   type="text"
                   placeholder="Enter a username"
                 />
-                
+
                 {/* {formErrors.username && <p className="text-red-500 text-sm mt-1">{formErrors.username}</p>} */}
 
                 {usernameError && (
-    <p className="text-red-500 text-sm mt-1">{usernameError}</p>
-  )}
-                
-              </div>
-          
-            
+                  <p className="text-red-500 text-sm mt-1">{usernameError}</p>
+                )}
 
-            <div className="text-white">
+              </div>
+
+
+
+              <div className="text-white">
                 <label className="block text-start text-sm mb-2" htmlFor="fname">
                   First Name *
                 </label>
@@ -432,7 +447,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                 {fnameError && (
                   <p className="text-red-500 text-sm mt-1">{fnameError}</p>
                 )}
-               
+
               </div>
 
 
@@ -455,14 +470,14 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                 {lnameError && (
                   <p className="text-red-500 text-sm mt-1">{lnameError}</p>
                 )}
-               
-</div>
 
-<div className="text-white">
+              </div>
+
+              <div className="text-white">
                 <label htmlFor="gender" className="block text-start text-sm mb-2">Gender *</label>
-                <select 
-                  id="gender" 
-                  required 
+                <select
+                  id="gender"
+                  required
                   //value={formData.gender}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -504,7 +519,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                   <p className="text-green-500 text-sm mt-1">✓ Valid Email</p>
                 )}
                 {formErrors.email && <p className="text-red-500 text-sm mt-1">{formErrors.email}</p>}
-               
+
               </div>
 
               <div className="text-white">
@@ -512,10 +527,10 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                   Country *
                 </label>
                 <select
-                className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                  className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                   id="country"
                   value={selectedCountry}
-                 
+
                   onChange={(e) => {
                     const val = e.target.value;
                     setSelectedCountry(val);
@@ -526,8 +541,8 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                     setCountry(val);
                     if (countryError) validateCountry(val);
                   }}
-                  
-                  
+
+
                   onBlur={(e) => validateCountry(e.target.value)}
                 >
                   <option value="">-- Select Country --</option>
@@ -536,8 +551,8 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                       {country.country_name}
                     </option>
                   ))}
-                  </select>
-                  {countryError && (
+                </select>
+                {countryError && (
                   <p className="text-red-500 text-sm mt-1">{countryError}</p>
                 )}
               </div>
@@ -547,41 +562,41 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                   Phone Number *
                 </label>
                 <input
-  className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500"
-  id="phone"
-  type="tel"
-  placeholder="Enter your phone number"
-  value={phone}
-  onChange={(e) => {
-    const input = e.target.value;
+                  className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                  id="phone"
+                  type="tel"
+                  placeholder="Enter your phone number"
+                  value={phone}
+                  onChange={(e) => {
+                    const input = e.target.value;
 
-    //  Block deletion of country code
-    if (!input.startsWith(countryCode)) {
-      setPhone(countryCode);
-      return;
-    }
+                    //  Block deletion of country code
+                    if (!input.startsWith(countryCode)) {
+                      setPhone(countryCode);
+                      return;
+                    }
 
-    //  Extract only the digits typed after the country code
-    const userPart = input.slice(countryCode.length).replace(/\D/g, '');
+                    //  Extract only the digits typed after the country code
+                    const userPart = input.slice(countryCode.length).replace(/\D/g, '');
 
-    // Limit to 10 digits after country code
-    if (userPart.length > 10) return;
+                    // Limit to 10 digits after country code
+                    if (userPart.length > 10) return;
 
-    setPhone(countryCode + userPart);
-    if (phoneError) validatePhone(countryCode + userPart); // live clear
-  }}
-  onKeyDown={(e) => {
-    //  Prevent deleting country code
-    if (
-      phone.startsWith(countryCode) &&
-      e.target.selectionStart <= countryCode.length &&
-      ['Backspace', 'Delete'].includes(e.key)
-    ) {
-      e.preventDefault();
-    }
-  }}
-  onBlur={(e) => validatePhone(e.target.value)}
-/>
+                    setPhone(countryCode + userPart);
+                    if (phoneError) validatePhone(countryCode + userPart); // live clear
+                  }}
+                  onKeyDown={(e) => {
+                    //  Prevent deleting country code
+                    if (
+                      phone.startsWith(countryCode) &&
+                      e.target.selectionStart <= countryCode.length &&
+                      ['Backspace', 'Delete'].includes(e.key)
+                    ) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onBlur={(e) => validatePhone(e.target.value)}
+                />
 
                 {phoneError && (
                   <p className="text-red-500 text-sm mt-1">{phoneError}</p>
@@ -595,7 +610,7 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                   className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                   id="newPassword"
                   type={showNewPassword ? "text" : "password"}
-                 
+
                   placeholder="Enter a new password"
                   onChange={(e) => {
                     const value = e.target.value;
@@ -604,14 +619,14 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                   }}
                   onBlur={(e) => validateNewPassword(e.target.value)}
                 />
-                 {newPassword && (
-    <span
-      className="absolute right-3 top-10 text-gray-600 cursor-pointer select-none"
-      onClick={() => setShowNewPassword(!showNewPassword)}
-    >
-      {showNewPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-    </span>
-  )}
+                {newPassword && (
+                  <span
+                    className="absolute right-3 top-10 text-gray-600 cursor-pointer select-none"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                  >
+                    {showNewPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </span>
+                )}
                 {newPasswordError ? (
                   <p className="text-red-500 text-sm mt-1">{newPasswordError}</p>
                 ) : newPassword && (
@@ -634,19 +649,19 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                   }}
                   onPaste={(e) => {
                     e.preventDefault();
-                    
+
                   }}
                   onBlur={(e) => validateConfirmPassword(e.target.value)}
 
                 />
-                 {confirmPassword && (
-    <span
-      className="absolute right-3 top-10 text-gray-600 cursor-pointer select-none"
-      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-    >
-      {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-    </span>
-  )}
+                {confirmPassword && (
+                  <span
+                    className="absolute right-3 top-10 text-gray-600 cursor-pointer select-none"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  >
+                    {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </span>
+                )}
                 {confirmPasswordError ? (
                   <p className="text-red-500 text-sm mt-1">{confirmPasswordError}</p>
                 ) : confirmPassword && (
@@ -658,10 +673,11 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                   Entity *
                 </label>
                 <select
-                className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                  className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                   id="individualOrg"
                   value={selectedEntity}
-                  onChange={(e) => {setSelectedEntity(e.target.value)
+                  onChange={(e) => {
+                    setSelectedEntity(e.target.value)
                     const val = e.target.value;
                     setIndividualOrg(val);
                     if (countryError) validateIndividualOrg(val); // live clear
@@ -676,88 +692,88 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false);
                       {individualOrg.entity_name}
                     </option>
                   ))}
-                  </select>
+                </select>
                 {individualOrgError && (
                   <p className="text-red-500 text-sm mt-1">{individualOrgError}</p>
                 )}
-                 
-                  
+
+
               </div>
-             
+
               <div className="text-white">
-  <label className="block text-start text-sm mb-2" htmlFor="address">
-    Address *
-  </label>
+                <label className="block text-start text-sm mb-2" htmlFor="address">
+                  Address *
+                </label>
 
-  <textarea
-  className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500 resize-y"
-  id="address"
-  placeholder="Enter your address"
-  rows={3}
-  maxLength={255}
-  value={address}
-  onKeyDown={(e) => {
-    const currentValue = e.target.value;
-    const lines = currentValue.split('\n');
-    const currentLine = lines[lines.length - 1];
+                <textarea
+                  className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500 resize-y"
+                  id="address"
+                  placeholder="Enter your address"
+                  rows={3}
+                  maxLength={255}
+                  value={address}
+                  onKeyDown={(e) => {
+                    const currentValue = e.target.value;
+                    const lines = currentValue.split('\n');
+                    const currentLine = lines[lines.length - 1];
 
-    // Block Enter key if current line is not full
-    if (e.key === 'Enter' && currentLine.length < 50) {
-      e.preventDefault();
-    }
-  }}
-  onChange={(e) => {
-    let value = e.target.value;
-    const maxChars = 255;
-    const lineLimit = 82;
+                    // Block Enter key if current line is not full
+                    if (e.key === 'Enter' && currentLine.length < 50) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onChange={(e) => {
+                    let value = e.target.value;
+                    const maxChars = 255;
+                    const lineLimit = 82;
 
-    // Normalize line breaks
-    value = value.replace(/\r/g, '');
+                    // Normalize line breaks
+                    value = value.replace(/\r/g, '');
 
-    let formatted = '';
-    let line = '';
+                    let formatted = '';
+                    let line = '';
 
-    for (let i = 0; i < value.length && formatted.length < maxChars; i++) {
-      const char = value[i];
+                    for (let i = 0; i < value.length && formatted.length < maxChars; i++) {
+                      const char = value[i];
 
-      if (char === '\n') continue; // skip manual newlines
+                      if (char === '\n') continue; // skip manual newlines
 
-      line += char;
+                      line += char;
 
-      if (line.length === lineLimit) {
-        formatted += line + '\n';
-        line = '';
-      }
-    }
+                      if (line.length === lineLimit) {
+                        formatted += line + '\n';
+                        line = '';
+                      }
+                    }
 
-    formatted += line;
+                    formatted += line;
 
-    if (formatted.length > maxChars) {
-      formatted = formatted.slice(0, maxChars);
-    }
+                    if (formatted.length > maxChars) {
+                      formatted = formatted.slice(0, maxChars);
+                    }
 
-    setAddress(formatted);
-    validateAddress(formatted);
-  }}
-/>
-
-
-  {/* Always show character count */}
-  <p className={`text-sm mt-1 ${address.length === 255 ? 'text-yellow-400' : 'text-gray-300'}`}>
-    ({address.length}/255)
-  </p>
-
-  {/* Show validation error if any */}
-  {addressError && (
-    <p className="text-red-500 text-sm mt-1">{addressError}</p>
-  )}
-</div>
+                    setAddress(formatted);
+                    validateAddress(formatted);
+                  }}
+                />
 
 
+                {/* Always show character count */}
+                <p className={`text-sm mt-1 ${address.length === 255 ? 'text-yellow-400' : 'text-gray-300'}`}>
+                  ({address.length}/255)
+                </p>
+
+                {/* Show validation error if any */}
+                {addressError && (
+                  <p className="text-red-500 text-sm mt-1">{addressError}</p>
+                )}
+              </div>
 
 
 
-            
+
+
+
 
               <div className="mt-4">
                 <button

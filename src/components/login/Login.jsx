@@ -13,12 +13,12 @@ const Login = () => {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const navigate = useNavigate();
   useEffect(() => {
-      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-      if (token) {
-        
-        navigate("/dashboard");
-      }
-    }, []);
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+    if (token) {
+
+      navigate("/dashboard");
+    }
+  }, []);
   const handleLogin = async (e) => {
     e.preventDefault();
 
@@ -26,7 +26,7 @@ const Login = () => {
     const password = document.getElementById("password").value;
 
     try {
-      
+
       const apiUrl = import.meta.env.VITE_API_BASE_URL;
       console.log("API URL:", apiUrl);
       const response = await fetch(`${apiUrl}/login`, {
@@ -44,20 +44,20 @@ const Login = () => {
         const payload = JSON.parse(atob(token.split('.')[1]));
         const userId = payload.id;
         const roleId = payload.role_id;
+        const entityId = payload.entity_id;
         localStorage.setItem("userId", userId);
         localStorage.setItem("roleId", roleId);
-
+        localStorage.setItem("entityId", entityId);
+        sessionStorage.setItem("token", token);
+        localStorage.setItem("token", token);
 
         // Conditionally store based on Remember Me checkbox
         if (rememberMe) {
           localStorage.setItem("token", token);
-          localStorage.setItem("userId", userId);
           localStorage.setItem("Username", username);
           localStorage.setItem("password", password);
         } else {
-          localStorage.setItem("token", token);
           sessionStorage.setItem("token", token);
-          sessionStorage.setItem("userId", userId);
         }
 
         console.log("Logged in user ID:", userId);
