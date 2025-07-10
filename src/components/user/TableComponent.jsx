@@ -155,7 +155,9 @@ const TableComponent = ({ users }) => {
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto pt-4 w-full px-4">
+      <div className="flex-1 overflow-y-auto pt-3 w-full px-2">
+        
+              <h1 className="page-header select-none">User Management</h1>
         {/* Popup */}
         {showPopup && (
           <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50">
@@ -175,7 +177,7 @@ const TableComponent = ({ users }) => {
           </div>
         )}
         {/* Search and Filter */}
-        <div className="flex justify-end gap-3 mb-4">
+        <div className="flex flex-col sm:flex-row justify-end gap-3 mb-4">
           <input
             type="text"
             placeholder="Search user..."
@@ -209,8 +211,24 @@ const TableComponent = ({ users }) => {
               </div>
             )}
           </div>
-        </div>
 
+
+          <button
+            onClick={handleCreateUser}
+            className="bg-[#D2DE07] text-black font-bold py-2 px-4 rounded-md shadow-md hover:brightness-110 transition"
+          >
+            + Add User
+          </button>
+
+        </div>
+        {/* <div className="fixed bottom-6 right-6 z-50">
+          <button
+            onClick={handleCreateUser}
+            className="bg-[#D2DE07] text-black font-bold py-2 px-4 rounded-md shadow-md hover:brightness-110 transition"
+          >
+            + Add User
+          </button>
+        </div> */}
         {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-full table-auto text-white">
@@ -274,10 +292,10 @@ const TableComponent = ({ users }) => {
               ))}
             </tbody>
 
-            <tfoot>
+            <tfoot className="alert-table-footer border-spacing-x-5 border-spacing-y-2 select-none">
               <tr>
-                <td colSpan="10" className="p-4">
-                  <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+                <td colSpan="11" className="p-4">
+                  <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 w-full">
                     <div className="flex items-center gap-2 text-white">
                       <label htmlFor="itemsPerPage">Items/page:</label>
                       <select
@@ -332,14 +350,7 @@ const TableComponent = ({ users }) => {
 
         {/* Floating Button */}
         {/* Floating Create User Button - Fixed Position */}
-        <div className="fixed bottom-6 right-6 z-50">
-          <button
-            onClick={handleCreateUser}
-            className="bg-[#D2DE07] text-black font-bold py-2 px-4 rounded-md shadow-md hover:brightness-110 transition"
-          >
-            + Create User
-          </button>
-        </div>
+
 
 
         {/* Delete Modal */}

@@ -31,6 +31,11 @@ const CreateClient = () => {
 
   const [contactNumber, setContactNumber] = useState("");
   const [contactNumberError, setContactNumberError] = useState("");
+  const [phone, setPhone] = useState("");
+  const [countryCode, setCountryCode] = useState(""); // For storing "+91"
+
+
+  const [selectedCountryCode, setSelectedCountryCode] = useState("");
 
   const [contactEmail, setContactEmail] = useState("");
   const [contactEmailError, setContactEmailError] = useState("");
@@ -50,12 +55,13 @@ const CreateClient = () => {
   const [hoAddress, setHoAddress] = useState("");
   const [hoAddressError, setHoAddressError] = useState("");
 
+
   const [showPopup, setShowPopup] = useState(false);
   useEffect(() => {
     const fetchCountries = async () => {
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const response = await axios.get(`${apiURL}/country-names`);
+        const response = await axios.get(`${apiURL}/countries`);
         console.log("Country API response data:", response.data);
         if (Array.isArray(response.data)) {
           setCountries(response.data);
@@ -127,14 +133,16 @@ const CreateClient = () => {
     return true;
   };
 
-  const validateContactNumber = () => {
-    if (!/^\d{10}$/.test(contactNumber)) {
+  const validateContactNumber = (number = phone) => {
+    const userPart = number.slice(countryCode.length);
+    if (userPart.length !== 10) {
       setContactNumberError("Contact number must be exactly 10 digits.");
       return false;
     }
     setContactNumberError("");
     return true;
   };
+
 
   const handleClientDomainChange = (value) => {
     if (!partialDomainRegex.test(value)) {
@@ -162,22 +170,49 @@ const CreateClient = () => {
     return true;
   };
 
+
+  const checkClientName = async (name) => {
+    try {
+      const apiURL = import.meta.env.VITE_API_BASE_URL;
+      const response = await axios.get(`${apiURL}/check-name`, {
+        params: { name },
+      });
+
+      if (response.data.exists) {
+        setClientNameError("Client name already exists.");
+      } else {
+        setClientNameError("");
+      }
+    } catch (error) {
+      console.error("Error checking client name:", error);
+      setClientNameError("Error validating client name.");
+    }
+  };
+
+
+
   const validateHoAddress = () => {
-    if (hoAddress.trim().length === 0) {
+    const trimmed = hoAddress.trim();
+    if (trimmed.length === 0) {
       setHoAddressError("HO Address cannot be blank.");
       return false;
     }
 
-    if (hoAddress.includes(" ")) {
-      setHoAddressError("HO Address should not contain any blank spaces.");
-      return false;
-    }
+    // if (hoAddress.includes(" ")) {
+    //   setHoAddressError("HO Address should not contain any blank spaces.");
+    //   return false;
+    // }
 
-    if (hoAddress.length > 255) {
+    if (trimmed.length > 255) {
       setHoAddressError("HO Address cannot exceed 255 characters.");
       return false;
     }
 
+    const validAddressRegex = /^[a-zA-Z0-9\s,.\-/#()]+$/;
+    if (!validAddressRegex.test(trimmed)) {
+      setHoAddressError("HO Address contains invalid characters.");
+      return false;
+    }
     setHoAddressError("");
     return true;
   };
@@ -186,10 +221,14 @@ const CreateClient = () => {
   const handleClientNameChange = (e) => {
     const val = e.target.value;
     setClientName(val);
-    setClientNameError(
-      isNonEmptyText(val) ? "" : "Client name cannot be blank."
-    );
+
+    if (!isNonEmptyText(val)) {
+      setClientNameError("Client name cannot be blank.");
+    } else {
+      setClientNameError(""); // Clear error here, and validate onBlur
+    }
   };
+
 
   const handleContactPersonNameChange = (e) => {
     const val = e.target.value;
@@ -199,6 +238,38 @@ const CreateClient = () => {
     );
   };
 
+  // const handleRegistrationNumberChange = (e) => {
+  //   const val = e.target.value;
+  //   setRegistrationNumber(val);
+  //   setRegistrationNumberError(
+  //     isNonEmptyText(val) ? "" : "Registration number cannot be blank."
+  //   );
+  // };
+
+
+  const checkRegistrationNumber = async (regNumber) => {
+    try {
+      const apiURL = import.meta.env.VITE_API_BASE_URL;
+      console.log("Checking registration number:", regNumber);
+      console.log("API URL:", apiURL);
+      const response = await axios.get(`${apiURL}/check-registration`, {
+        params: { reg_number: regNumber },
+      });
+
+      console.log("Registration check response:", response.data);
+
+      if (response.data.exists) {
+        setRegistrationNumberError("Registration number already exists.");
+      } else {
+        setRegistrationNumberError(""); // clear error if unique
+      }
+    } catch (error) {
+      console.error("Error checking registration number:", error);
+      setRegistrationNumberError("Error validating registration number.");
+    }
+  };
+
+
   const handleRegistrationNumberChange = (e) => {
     const val = e.target.value;
     setRegistrationNumber(val);
@@ -206,6 +277,15 @@ const CreateClient = () => {
       isNonEmptyText(val) ? "" : "Registration number cannot be blank."
     );
   };
+
+  // Backend check onBlur
+  const handleRegistrationNumberBlur = () => {
+    if (registrationNumber) {
+      checkRegistrationNumber(registrationNumber);
+    }
+  };
+
+
 
   const handleHoAddressChange = (e) => {
     const val = e.target.value;
@@ -216,18 +296,18 @@ const CreateClient = () => {
       return;
     }
 
-    // Check if the value contains any blank spaces
-    if (val.includes(" ")) {
-      setHoAddressError("HO Address should not contain any blank spaces.");
-      return;
-    }
+    // // Check if the value contains any blank spaces
+    // if (val.includes(" ")) {
+    //   setHoAddressError("HO Address should not contain any blank spaces.");
+    //   return;
+    // }
 
     // Check if the value exceeds 255 characters
     if (val.length > 255) {
       setHoAddressError("HO Address cannot exceed 255 characters.");
       return;
     }
-    setHoAddressError("");
+    if (hoAddressError) setHoAddressError("");
   };
 
   const handleSubmit = async (e) => {
@@ -263,10 +343,9 @@ const CreateClient = () => {
 
       const clientData = {
         org_name: clientName,
-        is_active: document.getElementById("client-status").value === "Active",
         logo_url: "", // You can handle actual upload logic separately
         contact_person_name: contactPersonName,
-        contact_person_mobile: contactNumber,
+        contact_person_mobile: phone,
         contact_person_email: contactEmail,
         org_website: clientDomain,
         ho_address: hoAddress,
@@ -274,7 +353,25 @@ const CreateClient = () => {
         client_type: document.getElementById("client-type").value,
         country_id: selectedCountryId,
         created_by: userId,
+        is_active: true, // Default to active
       };
+
+
+      try {
+        const apiURL = import.meta.env.VITE_API_BASE_URL;
+        const nameCheckResponse = await axios.get(`${apiURL}/check-name`, {
+          params: { name: clientName },
+        });
+
+        if (nameCheckResponse.data.exists) {
+          setClientNameError("Client name already exists.");
+          return;
+        }
+      } catch (err) {
+        setClientNameError("Error validating client name.");
+        return;
+      }
+
 
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
@@ -329,7 +426,7 @@ const CreateClient = () => {
               ×
             </span>
             <div className="bg-green-500 w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6">
-              ✅
+
             </div>
             <h2 className="text-2xl font-semibold mb-2">
               Client Created Successfully
@@ -343,11 +440,12 @@ const CreateClient = () => {
       <div className="font-bold text-2xl pb-2 pl-5 2xl:text-3xl select-none">
         <h1>Create Client</h1>
       </div>
+
       <form className="w-full p-5" onSubmit={handleSubmit}>
         <div className="grid grid-cols-3 gap-4">
           <div className="mb-4">
             <label
-              className="block text-gray-700 text-sm font-bold mb-2"
+              className="block text-sm font-bold mb-2"
               htmlFor="client-logo"
             >
               Client Logo
@@ -385,7 +483,7 @@ const CreateClient = () => {
           </div> */}
           <div className="mb-4">
             <label
-              className="block text-gray-700 text-sm font-bold mb-2"
+              className="block text-sm font-bold mb-2"
               htmlFor="client-name"
             >
               Client Name <span className="text-red-500">*</span>
@@ -396,7 +494,10 @@ const CreateClient = () => {
               name="clientName"
               value={clientName}
               onChange={handleClientNameChange}
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              onBlur={() => {
+                if (isNonEmptyText(clientName)) checkClientName(clientName);
+              }}
+              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
             />
             {clientNameError && (
               <p className="text-red-500 text-xs mt-1">{clientNameError}</p>
@@ -404,7 +505,7 @@ const CreateClient = () => {
           </div>
           <div className="mb-4">
             <label
-              className="block text-gray-700 text-sm font-bold mb-2"
+              className="block text-sm font-bold mb-2"
               htmlFor="client-type"
             >
               Client Type <span className="text-red-500">*</span>
@@ -426,9 +527,9 @@ const CreateClient = () => {
               </div>
             </div>
           </div>
-          <div className="mb-4">
+          {/* <div className="mb-4">
             <label
-              className="block text-gray-700 text-sm font-bold mb-2"
+              className="block text-sm font-bold mb-2"
               htmlFor="client-status"
             >
               Status
@@ -449,11 +550,11 @@ const CreateClient = () => {
                 />
               </div>
             </div>
-          </div>
+          </div> */}
           {/* Line 2 */}
           <div className="mb-4">
             <label
-              className="block text-gray-700 text-sm font-bold mb-2"
+              className="block text-sm font-bold mb-2"
               htmlFor="registration-number"
             >
               Registration Number
@@ -464,7 +565,8 @@ const CreateClient = () => {
               name="registrationNumber"
               value={registrationNumber}
               onChange={handleRegistrationNumberChange}
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              onBlur={handleRegistrationNumberBlur}
+              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
             />
             {registrationNumberError && (
               <p className="text-red-500 text-xs mt-1">
@@ -474,7 +576,7 @@ const CreateClient = () => {
           </div>
           <div className="mb-4">
             <label
-              className="block text-gray-700 text-sm font-bold mb-2"
+              className="block text-sm font-bold mb-2"
               htmlFor="contact-name"
             >
               Contact Person Name <span className="text-red-500">*</span>
@@ -485,7 +587,7 @@ const CreateClient = () => {
               name="contactName"
               value={contactPersonName}
               onChange={handleContactPersonNameChange}
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
             />
             {contactPersonNameError && (
               <p className="text-red-500 text-xs mt-1">
@@ -495,7 +597,7 @@ const CreateClient = () => {
           </div>
           <div className="mb-4">
             <label
-              className="block text-gray-700 text-sm font-bold mb-2"
+              className="block text-sm font-bold mb-2"
               htmlFor="contact-email"
             >
               Contact Person Email <span className="text-red-500">*</span>
@@ -506,7 +608,7 @@ const CreateClient = () => {
               name="contactEmail"
               value={contactEmail}
               onChange={handleContactEmailChange}
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
             />
             {contactEmailError && (
               <p className="text-red-500 text-xs mt-1">{contactEmailError}</p>
@@ -514,83 +616,7 @@ const CreateClient = () => {
           </div>
           <div className="mb-4">
             <label
-              className="block text-gray-700 text-sm font-bold mb-2"
-              htmlFor="contact-number"
-            >
-              Contact Person Number <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              id="contact-number"
-              name="contactNumber"
-              value={contactNumber}
-              onChange={handleContactNumberChange}
-              maxLength={10}
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-            />
-            {contactNumberError && (
-              <p className="text-red-500 text-xs mt-1">{contactNumberError}</p>
-            )}
-          </div>
-
-          {/* Line 3 */}
-          <div className="mb-4">
-            <label
-              className="block text-gray-700 text-sm font-bold mb-2"
-              htmlFor="client-domain"
-            >
-              Client Domain
-            </label>
-            <input
-              type="text"
-              id="client-domain"
-              name="clientDomain"
-              value={clientDomain}
-              onChange={(e) => handleClientDomainChange(e.target.value)}
-              onBlur={validateClientDomain}
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-            />
-            {clientDomainError && (
-              <p className="text-red-500 text-xs mt-1">{clientDomainError}</p>
-            )}
-          </div>
-          <div className="mb-4 col-span-2">
-            <label
-              className="block text-gray-700 text-sm font-bold mb-2"
-              htmlFor="ho-address"
-            >
-              HO Address <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              id="ho-address"
-              name="hoAddress"
-              value={hoAddress}
-              onChange={handleHoAddressChange}
-              maxLength={255}
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-            />
-            {hoAddressError && (
-              <p className="text-red-500 text-xs mt-1">{hoAddressError}</p>
-            )}
-          </div>
-          {/* <div className="mb-4">
-            <label
-              className="block text-gray-700 text-sm font-bold mb-2"
-              htmlFor="country"
-            >
-              Country
-            </label>
-            <input
-              type="text"
-              id="country"
-              name="country"
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-            />
-          </div> */}
-          <div className="mb-4">
-            <label
-              className="block text-gray-700 text-sm font-bold mb-2"
+              className="block text-sm font-bold mb-2"
               htmlFor="country"
             >
               Country <span className="text-red-500">*</span>
@@ -600,7 +626,22 @@ const CreateClient = () => {
                 id="country"
                 name="country"
                 value={selectedCountryId}
-                onChange={(e) => setSelectedCountryId(e.target.value)}
+                onChange={(e) => {
+                  const selectedId = e.target.value;
+                  setSelectedCountryId(selectedId);
+                  const selectedCountry = countries.find(
+                    (c) => c.country_id === parseInt(selectedId)
+                  );
+                  if (selectedCountry) {
+                    const code = selectedCountry.country_code.toString(); // e.g., 91
+                    setCountryCode(code);
+
+                    setPhone(code); // reset phone with new code
+                  } else {
+                    setCountryCode("");
+                    setPhone("");
+                  }
+                }}
                 className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
               >
                 <option value="">-- Select Country --</option>
@@ -618,6 +659,161 @@ const CreateClient = () => {
               </div>
             </div>
           </div>
+          <div className="mb-4">
+            <label
+              className="block text-sm font-bold mb-2"
+              htmlFor="contact-number"
+            >
+              Contact Person Number <span className="text-red-500">*</span>
+            </label>
+            <input
+              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
+              id="contact-number"
+              type="tel"
+              placeholder=""
+              value={phone}
+              onChange={(e) => {
+                const input = e.target.value;
+
+                // Prevent modifying the country code prefix
+                if (!input.startsWith(countryCode)) {
+                  setPhone(countryCode);
+                  return;
+                }
+
+                const userPart = input.slice(countryCode.length).replace(/\D/g, "");
+                if (userPart.length > 10) return;
+
+                const updated = countryCode + userPart;
+                setPhone(updated);
+                if (contactNumberError) validateContactNumber(updated);
+              }}
+              onKeyDown={(e) => {
+                if (
+                  phone.startsWith(countryCode) &&
+                  e.target.selectionStart <= countryCode.length &&
+                  ["Backspace", "Delete"].includes(e.key)
+                ) {
+                  e.preventDefault();
+                }
+              }}
+              onBlur={(e) => validateContactNumber(e.target.value)}
+            />
+            {contactNumberError && (
+              <p className="text-red-500 text-xs mt-1">{contactNumberError}</p>
+            )}
+          </div>
+
+
+          {/* Line 3 */}
+          <div className="mb-4">
+            <label
+              className="block text-sm font-bold mb-2"
+              htmlFor="client-domain"
+            >
+              Client Domain
+            </label>
+            <input
+              type="text"
+              id="client-domain"
+              name="clientDomain"
+              value={clientDomain}
+              onChange={(e) => handleClientDomainChange(e.target.value)}
+              onBlur={validateClientDomain}
+              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
+            />
+            {clientDomainError && (
+              <p className="text-red-500 text-xs mt-1">{clientDomainError}</p>
+            )}
+          </div>
+          <div className="mb-4 col-span-2">
+            <label
+              className="block text-sm font-bold mb-2"
+              htmlFor="ho-address"
+            >
+              HO Address <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="ho-address"
+              name="hoAddress"
+              value={hoAddress}
+              onChange={handleHoAddressChange}
+              maxLength={255}
+              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
+            />
+            <div className="flex justify-between items-center mt-1">
+              {hoAddressError ? (
+                <p className="text-red-500 text-xs">{hoAddressError}</p>
+              ) : (
+                <span className="text-gray-400 text-xs">
+                  Characters: {hoAddress.length} / 255
+                </span>
+              )}
+            </div>
+            {/* {hoAddressError && (
+              <p className="text-red-500 text-xs mt-1">{hoAddressError}</p>
+            )} */}
+          </div>
+          {/* <div className="mb-4">
+            <label
+              className="block text-gray-700 text-sm font-bold mb-2"
+              htmlFor="country"
+            >
+              Country
+            </label>
+            <input
+              type="text"
+              id="country"
+              name="country"
+              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+            />
+          </div> */}
+          {/* <div className="mb-4">
+            <label
+              className="block text-sm font-bold mb-2"
+              htmlFor="country"
+            >
+              Country <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <select
+                id="country"
+                name="country"
+                value={selectedCountryId}
+                onChange={(e) => {
+                  const selectedId = e.target.value;
+                  setSelectedCountryId(selectedId);
+                  const selectedCountry = countries.find(
+                    (c) => c.country_id === parseInt(selectedId)
+                  );
+                  if (selectedCountry) {
+                    const code = selectedCountry.country_code.toString(); // e.g., 91
+                    setCountryCode(code);
+
+                    setPhone(code); // reset phone with new code
+                  } else {
+                    setCountryCode("");
+                    setPhone("");
+                  }
+                }}
+                className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              >
+                <option value="">-- Select Country --</option>
+                {countries.map((country) => (
+                  <option key={country.country_id} value={country.country_id}>
+                    {country.country_name}
+                  </option>
+                ))}
+              </select>
+              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                <FontAwesomeIcon
+                  icon={faChevronDown}
+                  className="text-gray-700"
+                />
+              </div>
+            </div>
+          </div> */}
         </div>
 
         <div className="flex items-center justify-end">
@@ -626,6 +822,7 @@ const CreateClient = () => {
               type="button"
               className="font-bold px-4 py-2 text-black rounded-lg hover:opacity-90 transition duration-300"
               style={{ backgroundColor: "#D2DE07" }}
+              onClick={() => navigate("/client")}
             >
               Cancel
             </button>
@@ -637,7 +834,7 @@ const CreateClient = () => {
               style={{ backgroundColor: "#D2DE07" }}
               onClick={handleSubmit}
             >
-              + Create Client
+              Submit
             </button>
           </div>
         </div>

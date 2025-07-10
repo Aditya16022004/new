@@ -34,8 +34,8 @@ const User = () => {
 
   return (
     <div className="component-body">
-      <h1 className="page-header select-none">User Management</h1>
-      <div className="w-full mt-4">
+      {/* <h1 className="page-header select-none">User Management</h1> */}
+      <div className="w-full mt-0">
         {error ? (
           <p className="text-red-600">{error}</p>
         ) : (

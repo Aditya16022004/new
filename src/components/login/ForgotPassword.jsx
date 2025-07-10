@@ -28,14 +28,14 @@ const ForgotPassword = () => {
       setMessage(data.message);
 
       if (response.ok) {
-        
+
         setShowPopup(true);
         setTimeout(() => {
           setShowPopup(false);
           navigate("/otpVerification");
         }, 5000);
         localStorage.setItem('forgot_email', email);
-        
+
       }
     } catch (error) {
       console.error("Error sending OTP:" + error);
@@ -98,9 +98,9 @@ const ForgotPassword = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
-               {message && (
-              <p className="text-sm text-red-400 mt-4">{message}</p>
-            )}
+              {message && (
+                <p className="text-sm text-red-400 mt-4">{message}</p>
+              )}
             </div>
 
             <div className="flex items-center justify-between">
@@ -113,7 +113,7 @@ const ForgotPassword = () => {
               </button>
             </div>
 
-           
+
             <div className="mt-4 text-right">
               <button
                 className="text-sm text-yellow-500 hover:text-yellow-700"

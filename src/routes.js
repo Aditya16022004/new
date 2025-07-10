@@ -12,13 +12,13 @@ import { CiLocationOn } from "react-icons/ci";
 // import { FaUser } from "react-icons/fa";
 
 export const routes = [
-  
+
   {
     title: "Dashboard",
     href: "/dashboard",
     Icon: MdOutlineDashboard,
   },
-  
+
   {
     title: "Device Management",
     href: "/device-list",
@@ -46,7 +46,7 @@ export const routes = [
     ],
   },
   {
-    title: "Users",
+    title: "User Management",
     href: "/user",
     Icon: MdOutlinePeopleAlt,
   },

@@ -1,18 +1,46 @@
 import { useClickAway } from "react-use";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CgProfile } from "react-icons/cg";
 import { RiArrowDropDownLine } from "react-icons/ri";
 import { IoSettingsOutline, IoLogOutOutline } from "react-icons/io5";
 import { IoIosHelpCircleOutline } from "react-icons/io";
+import axios from "axios";
+
+const capitalize = (str) =>
+  str ? str.charAt(0).toUpperCase() + str.slice(1).toLowerCase() : "";
+
 
 const ProfileDropdown = ({ bgColor, textColor, handleLogout }) => {
   const [isOpen, setOpen] = useState(false);
+  const [userName, setUserName] = useState({ fname: "", lname: "" });
+  const [roleName, setRoleName] = useState("User Role");
   const ref = useRef(null);
-
   useClickAway(ref, () => {
     setOpen(false);
   });
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const userId = localStorage.getItem("userId");
+        const apiURL = import.meta.env.VITE_API_BASE_URL;
+        const response = await axios.get(`${apiURL}/users/${userId}`);
+        const { fname, lname } = response.data;
+        setUserName({ fname, lname });
+        const role_id = localStorage.getItem("roleId");
+        console.log("Role ID:", role_id);
+        const response1 = await axios.get(`${apiURL}/roles/${role_id}`);
+        console.log("Response from roles API:", response1.data);
+        const { role_name } = response1.data;
+        console.log("Role Name:", role_name);
+        setRoleName(role_name);
+      } catch (error) {
+        console.error("Failed to fetch user data:", error);
+      }
+
+    };
+    fetchUserData();
+  }, []);
 
   const dropDown = [
     {
@@ -41,10 +69,10 @@ const ProfileDropdown = ({ bgColor, textColor, handleLogout }) => {
         <CgProfile size={25} style={{ color: textColor }} />
         <div>
           <div className="profile-dropdown-user" style={{ color: textColor }}>
-            User Name
+            {capitalize(userName.fname)} {capitalize(userName.lname)}
           </div>
           <div className="profile-dropdown-role" style={{ color: textColor }}>
-            User Role
+            {roleName}
           </div>
         </div>
         <RiArrowDropDownLine
@@ -66,7 +94,6 @@ const ProfileDropdown = ({ bgColor, textColor, handleLogout }) => {
             <ul className="grid gap-1 2xl:gap-3 md:gap-0.5">
               {dropDown.map((item, idx) => {
                 const { Icon } = item;
-
                 return (
                   <motion.li
                     key={item.label}
@@ -110,3 +137,4 @@ const ProfileDropdown = ({ bgColor, textColor, handleLogout }) => {
 };
 
 export default ProfileDropdown;
+

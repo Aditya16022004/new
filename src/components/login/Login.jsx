@@ -11,6 +11,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
   useEffect(() => {
     const token = localStorage.getItem("token") || sessionStorage.getItem("token");
@@ -63,7 +64,7 @@ const Login = () => {
         console.log("Logged in user ID:", userId);
         navigate("/dashboard");
       } else {
-        alert(data.message || "Login failed");
+        setError(data.message || "Login failed");
       }
     } catch (error) {
       console.error("Login error:" + error);
@@ -113,7 +114,7 @@ const Login = () => {
                   required
                 />
               </div>
-
+              
               <div className="mb-4 relative">
                 <label
                   className="block text-start text-white text-sm mb-2"
@@ -135,7 +136,11 @@ const Login = () => {
                   {showPassword ? <IoEyeOffOutline size={20} /> : <IoEyeOutline size={20} />}
                 </div>
               </div>
-
+              {
+                error && (
+                  <div className="text-red-500 mb-4">{error}</div>
+                )
+              }
               <div className="mb-6 flex flex-col md:flex-row items-center justify-between">
                 <label className="inline-flex items-center text-white mb-2 md:mb-0">
                   <input

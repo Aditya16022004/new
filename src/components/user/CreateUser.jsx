@@ -531,6 +531,9 @@ const CreateUser = () => {
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [countryError, setCountryError] = useState("");
   const [phoneError, setPhoneError] = useState("");
+  const [designationError, setDesignationError] = useState("");
+  const [roleError, setRoleError] = useState("");
+  const [clientError, setClientError] = useState("");
   const [showPopup, setShowPopup] = useState(false);
 
   const validateUsername = (value) => {
@@ -547,7 +550,18 @@ const CreateUser = () => {
     if (!value.trim()) setlnameError("Last name is required");
     else setlnameError("");
   };
-
+  const validateClient = (value) => {
+    if (!value.trim()) setClientError("client name is required");
+    else setClientError("");
+  };
+  const validateRole = (value) => {
+    if (!value.trim()) setRoleError("Role is required");
+    else setRoleError("");
+  };
+  const validateDesignation = (value) => {
+    if (!value.trim()) setDesignationError("Designation is required");
+    else setDesignationError("");
+  };
   const validateEmail = (value) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!value.trim()) {
@@ -670,17 +684,20 @@ const CreateUser = () => {
     validateConfirmPassword(confirmPassword);
     validateCountry(selectedCountry);
     validatePhone(phone);
+    validateRole(role);
+    validateClient(client);
+    validateDesignation(designation);
 
     if (
       usernameError || fnameError || lnameError || emailError || newPasswordError ||
-      confirmPasswordError || countryError || phoneError
+      confirmPasswordError || countryError || phoneError || designationError || roleError || clientError
     ) return;
 
     if (
       !username || !fname || !lname || !email || !newPassword || !confirmPassword ||
-      !selectedCountry || !phone || !role || !client
+      !selectedCountry || !phone || !role || !client || !designation
     ) {
-      alert("All fields marked * are required");
+      // alert("All fields marked * are required");
       return;
     }
 
@@ -945,8 +962,10 @@ const CreateUser = () => {
               type="text"
               value={designation}
               onChange={(e) => setDesignation(e.target.value)}
+              onBlur={(e) => validateDesignation(e.target.value)}
               className="bg-transparent shadow border rounded w-full py-2 px-3"
             />
+            {designationError && <p className="text-red-500 text-sm">{designationError}</p>}
           </div>
 
           {/* Role */}
@@ -954,7 +973,11 @@ const CreateUser = () => {
             <label className="block text-sm font-bold mb-2">User Role *</label>
             <select
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(e) => {
+                setRole(e.target.value);
+                validateRole(e.target.value);
+              }}
+              onBlur={(e) => validateRole(e.target.value)}
               className="border rounded w-full px-4 py-2 border border-gray-600 bg-[#0a101f] hover:bg-[#1a253f] text-white cursor-pointer"
             >
               <option value="">-- Select Role --</option>
@@ -962,6 +985,7 @@ const CreateUser = () => {
                 <option key={r.role_id} value={r.role_id}>{r.role_name}</option>
               ))}
             </select>
+            {roleError && <p className="text-red-500 text-sm">{roleError}</p>}
           </div>
 
           {/* Client */}
@@ -969,7 +993,11 @@ const CreateUser = () => {
             <label className="block text-sm font-bold mb-2">Client *</label>
             <select
               value={client}
-              onChange={(e) => setClient(e.target.value)}
+              onChange={(e) => {
+                setClient(e.target.value);
+                validateClient(e.target.value);
+              }}
+              onBlur={(e) => validateClient(e.target.value)}
               className="border rounded w-full px-4 py-2 border border-gray-600 bg-[#0a101f] hover:bg-[#1a253f] text-white cursor-pointer"
             >
               <option value="">-- Select Client --</option>
@@ -977,6 +1005,7 @@ const CreateUser = () => {
                 <option key={c.org_id} value={c.org_id}>{c.org_name}</option>
               ))}
             </select>
+            {clientError && <p className="text-red-500 text-sm">{clientError}</p>}
           </div>
 
           {/* Image Upload */}
@@ -1003,7 +1032,7 @@ const CreateUser = () => {
           <button
             type="button"
             className="px-4 py-2 rounded-lg font-bold bg-yellow-300 text-black"
-            onClick={() => navigate("/users")}
+            onClick={() => navigate("/user")}
           >
             Cancel
           </button>
