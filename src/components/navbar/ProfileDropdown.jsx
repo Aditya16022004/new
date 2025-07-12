@@ -22,17 +22,14 @@ const ProfileDropdown = ({ bgColor, textColor, handleLogout }) => {
   useEffect(() => {
     const fetchUserData = async () => {
       try {
-        const userId = localStorage.getItem("userId");
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const response = await axios.get(`${apiURL}/users/${userId}`);
-        const { fname, lname } = response.data;
+        const response = await axios.get(`${apiURL}/userDetails`, {
+          headers: {
+            Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}` // replace `token` with your actual token variable
+          }
+        });
+        const { fname, lname, role_name } = response.data;
         setUserName({ fname, lname });
-        const role_id = localStorage.getItem("roleId");
-        console.log("Role ID:", role_id);
-        const response1 = await axios.get(`${apiURL}/roles/${role_id}`);
-        console.log("Response from roles API:", response1.data);
-        const { role_name } = response1.data;
-        console.log("Role Name:", role_name);
         setRoleName(role_name);
       } catch (error) {
         console.error("Failed to fetch user data:", error);

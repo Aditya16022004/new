@@ -6,22 +6,6 @@ import { useNavigate } from "react-router-dom";
 
 const CreateClient = () => {
   const navigate = useNavigate();
-  const handleCreateClient = async (clientData) => {
-    try {
-      const apiURL = import.meta.env.VITE_API_BASE_URL;
-      const response = await axios.post(`${apiURL}/client`, clientData);
-
-      if (response.status === 200 || response.status === 201) {
-        // Navigate back to client list with success state
-        navigate("/client-management", {
-          state: { clientCreated: true },
-        });
-      }
-    } catch (error) {
-      console.error("Error creating client:", error);
-      // Handle error (show error popup or message)
-    }
-  };
   const handleFileInputClick = () => {
     document.getElementById("client-logo").click();
   };
@@ -57,6 +41,8 @@ const CreateClient = () => {
 
 
   const [showPopup, setShowPopup] = useState(false);
+  const [popupMessage, setPopupMessage] = useState("");
+  const [popupType, setPopupType] = useState("success"); // 'success' | 'error'
   useEffect(() => {
     const fetchCountries = async () => {
       try {
@@ -176,6 +162,9 @@ const CreateClient = () => {
       const apiURL = import.meta.env.VITE_API_BASE_URL;
       const response = await axios.get(`${apiURL}/check-name`, {
         params: { name },
+        headers: {
+          Authorization: localStorage.getItem("token") || sessionStorage.getItem("token"),
+        },
       });
 
       if (response.data.exists) {
@@ -254,6 +243,9 @@ const CreateClient = () => {
       console.log("API URL:", apiURL);
       const response = await axios.get(`${apiURL}/check-registration`, {
         params: { reg_number: regNumber },
+        headers: {
+          Authorization: localStorage.getItem("token") || sessionStorage.getItem("token"),
+        },
       });
 
       console.log("Registration check response:", response.data);
@@ -339,7 +331,6 @@ const CreateClient = () => {
       isRegNumberValid &&
       isHoAddressValid
     ) {
-      const userId = localStorage.getItem("userId");
 
       const clientData = {
         org_name: clientName,
@@ -352,7 +343,6 @@ const CreateClient = () => {
         reg_number: registrationNumber,
         client_type: document.getElementById("client-type").value,
         country_id: selectedCountryId,
-        created_by: userId,
         is_active: true, // Default to active
       };
 
@@ -361,6 +351,10 @@ const CreateClient = () => {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
         const nameCheckResponse = await axios.get(`${apiURL}/check-name`, {
           params: { name: clientName },
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,  // ✅ Add token only here
+          },
         });
 
         if (nameCheckResponse.data.exists) {
@@ -378,7 +372,8 @@ const CreateClient = () => {
         const response = await axios.post(`${apiURL}/client`, clientData, {
           headers: {
             "Content-Type": "application/json",
-            "x-user-id": userId,
+            "Authorization": `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
+
           },
         });
         console.log("API response data:", response.data);
@@ -387,31 +382,23 @@ const CreateClient = () => {
           // console.log("Client created successfully:", response.data);
           // navigate('/client', { state: { clientCreated: true } });
           setShowPopup(true);
-          console.log("Client created successfully:", response.data);
-
+          console.log(response);
+          setPopupMessage(response.data.Message || response.data.error);
+          if (response.data.Message) {
+            setPopupMessage(response.data.Message);
+            setPopupType("success");
+          } else {
+            setPopupMessage(response.data.error);
+            setPopupType("error");
+          }
           setTimeout(() => {
             navigate("/client", { state: { clientCreated: true } });
-          }, 2000); // waits 2 seconds
+          }, 3000); // waits 2 seconds
         }
       } catch (error) {
         console.error("Error creating client:", error);
       }
     }
-
-    // You can add more validations here for other fields
-
-    // Submit form data logic here
-    console.log("Form submitted with", {
-      clientName,
-      contactPersonName,
-      registrationNumber,
-      hoAddress,
-      contactNumber,
-      clientDomain,
-      contactEmail,
-    });
-    // console.log("Form submitted with Contact Number:", contactNumber);
-    // console.log("Form submitted with Email:", contactEmail);
   };
   return (
     <div className="flex flex-col items-start justify-start pt-4 pl-1 2xl:gap-2 2xl:pt-6">
@@ -425,15 +412,22 @@ const CreateClient = () => {
             >
               ×
             </span>
-            <div className="bg-green-500 w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6">
 
+            {/* Icon circle - green for success, red for error */}
+            <div className={`w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6 ${popupType === "success" ? "bg-green-500" : "bg-red-500"
+              }`}>
+              {popupType === "success" ? "✓" : "!"}
             </div>
+
             <h2 className="text-2xl font-semibold mb-2">
-              Client Created Successfully
+              {popupMessage}
             </h2>
-            <p className="text-base text-slate-400">
-              Redirecting to Client List...
-            </p>
+
+            {popupType === "success" && (
+              <p className="text-base text-slate-400">
+                Redirecting to Client List...
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -467,20 +461,6 @@ const CreateClient = () => {
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {/* <div className="mb-4">
-            <label
-              className="block text-gray-700 text-sm font-bold mb-2"
-              htmlFor="client-id"
-            >
-              Client ID
-            </label>
-            <input
-              type="text"
-              id="client-id"
-              name="clientId"
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-            />
-          </div> */}
           <div className="mb-4">
             <label
               className="block text-sm font-bold mb-2"
@@ -527,30 +507,6 @@ const CreateClient = () => {
               </div>
             </div>
           </div>
-          {/* <div className="mb-4">
-            <label
-              className="block text-sm font-bold mb-2"
-              htmlFor="client-status"
-            >
-              Status
-            </label>
-            <div className="relative">
-              <select
-                id="client-status"
-                name="clientStatus"
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent"
-              >
-                <option>Active</option>
-                <option>Inactive</option>
-              </select>
-              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-                <FontAwesomeIcon
-                  icon={faChevronDown}
-                  className="text-gray-700"
-                />
-              </div>
-            </div>
-          </div> */}
           {/* Line 2 */}
           <div className="mb-4">
             <label
@@ -755,65 +711,6 @@ const CreateClient = () => {
               <p className="text-red-500 text-xs mt-1">{hoAddressError}</p>
             )} */}
           </div>
-          {/* <div className="mb-4">
-            <label
-              className="block text-gray-700 text-sm font-bold mb-2"
-              htmlFor="country"
-            >
-              Country
-            </label>
-            <input
-              type="text"
-              id="country"
-              name="country"
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-            />
-          </div> */}
-          {/* <div className="mb-4">
-            <label
-              className="block text-sm font-bold mb-2"
-              htmlFor="country"
-            >
-              Country <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <select
-                id="country"
-                name="country"
-                value={selectedCountryId}
-                onChange={(e) => {
-                  const selectedId = e.target.value;
-                  setSelectedCountryId(selectedId);
-                  const selectedCountry = countries.find(
-                    (c) => c.country_id === parseInt(selectedId)
-                  );
-                  if (selectedCountry) {
-                    const code = selectedCountry.country_code.toString(); // e.g., 91
-                    setCountryCode(code);
-
-                    setPhone(code); // reset phone with new code
-                  } else {
-                    setCountryCode("");
-                    setPhone("");
-                  }
-                }}
-                className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-              >
-                <option value="">-- Select Country --</option>
-                {countries.map((country) => (
-                  <option key={country.country_id} value={country.country_id}>
-                    {country.country_name}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
-                <FontAwesomeIcon
-                  icon={faChevronDown}
-                  className="text-gray-700"
-                />
-              </div>
-            </div>
-          </div> */}
         </div>
 
         <div className="flex items-center justify-end">

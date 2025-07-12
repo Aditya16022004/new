@@ -16,7 +16,13 @@ const ClientDetails = () => {
     const fetchClientDetails = async () => {
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const response = await axios.get(`${apiURL}/client/${clientId}`);
+        const response = await axios.get(`${apiURL}/client/${clientId}`,{
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `${localStorage.getItem("token")||sessionStorage.getItem("token")}`,  // ✅ Add token only here
+          },
+        });
+        
         console.log("Client details fetched:", response.data);
         setClient(response.data);
       } catch (error) {

@@ -74,10 +74,16 @@ const Client = () => {
   useEffect(() => {
     const fetchClients = async () => {
       const apiURL = import.meta.env.VITE_API_BASE_URL;
-      console.log("API URL:", apiURL);
       try {
-        const res = await axios.get(`${apiURL}/client`);
-        console.log("Fetched clients from backend:", res.data);
+        //const res = await axios.get(`${apiURL}/client`);
+        const res = await axios.get(`${apiURL}/client`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,  // ✅ Add token only here
+          },
+        });
+
         //setClients(res.data);
 
         // Ensure the data is an array
@@ -115,48 +121,6 @@ const Client = () => {
     };
   }, [dropdownOpen]);
 
-  // const clients = [
-  //   {
-  //     clientName: "ICICI Bank",
-  //     clientId: "SB26621F62",
-  //     locations: "066",
-  //     contact: "9092347820",
-  //     email: "arunram12@gmail.com",
-  //     status: "Active",
-  //   },
-  //   {
-  //     clientName: "UNION Bank",
-  //     clientId: "SB26621F63",
-  //     locations: "066",
-  //     contact: "9092347820",
-  //     email: "arunram12@gmail.com",
-  //     status: "Active",
-  //   },
-  //   {
-  //     clientName: "HDFC Bank",
-  //     clientId: "SB26621F64",
-  //     locations: "066",
-  //     contact: "9092347820",
-  //     email: "arunram12@gmail.com",
-  //     status: "Active",
-  //   },
-  //   {
-  //     clientName: "SBI Bank",
-  //     clientId: "SB26621F65",
-  //     locations: "066",
-  //     contact: "9092347820",
-  //     email: "arunram12@gmail.com",
-  //     status: "Active",
-  //   },
-  //   {
-  //     clientName: "Hitachi Payment Services",
-  //     clientId: "SB26621F66",
-  //     locations: "066",
-  //     contact: "9092347820",
-  //     email: "arunram12@gmail.com",
-  //     status: "Active",
-  //   },
-  // ];
 
   const handleRowClick = (clientId) => {
     navigate(`/client-details/${clientId}`);
@@ -178,35 +142,21 @@ const Client = () => {
     setDeleteModalOpen(true);
   };
 
-  // const confirmDelete = () => {
-  //   console.log("Deleted client:", selectedClient);
-  //   setDeleteModalOpen(false);
-  //   setSelectedClient(null);
-  // };
-
   const confirmDelete = async () => {
     if (!selectedClient) return;
 
     const apiURL = import.meta.env.VITE_API_BASE_URL;
-    const userId = localStorage.getItem("userId");
+
 
     try {
-      // const response = await axios.post(`${apiURL}/client/${selectedClient}`, {
-      //   headers: {
-      //     "x-user-id": userId,
-      //     "Content-Type": "application/json",
-      //   },
-      //   data: {
-      //     deleted_by: userId, // <-- This is required by backend
-      //   },
-      // });
+
       const response = await axios.post(
         `${apiURL}/client/${selectedClient.clientId}`,
-        { deleted_by: userId }, // payload/body
+        {}, // empty body
         {
           headers: {
-            "x-user-id": userId,
             "Content-Type": "application/json",
+            "Authorization": `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
           },
         }
       );
@@ -276,86 +226,85 @@ const Client = () => {
           <h4 className="text-xs md:text-sm pt-1">Client List /</h4>
         </div>
         <div className="client-utility flex flex-col md:flex-row md:items-center md:justify-between gap-4 mt-4">
-  {/* Search Bar */}
-  <div className="flex items-center gap-4 w-full md:w-auto">
-  {/* Search */}
-  <div className="relative">
-    <input
-      type="text"
-      placeholder="Search Client..."
-      className="border border-white text-white bg-transparent rounded-md px-4 pr-10 py-2 h-10 focus:outline-none"
-      value={searchQuery}
-      onChange={(e) => setSearchQuery(e.target.value)}
-    />
-    <lord-icon
-      src="https://cdn.lordicon.com/pagmnkiz.json"
-      trigger="hover"
-      colors="primary:#ffffff,secondary:#9ce5f4"
-      style={{ width: "20px", height: "20px" }}
-      class="absolute right-3 top-1/2 transform -translate-y-1/2"
-    ></lord-icon>
-  </div>
- 
-  {/* Filter Dropdown */}
-  <div className="relative">
-    <div
-      className="flex items-center justify-between gap-2 border border-white rounded-md px-4 py-2 h-10 cursor-pointer min-w-[130px]"
-      onClick={() => setIsOpen(!isOpen)}
-    >
-      <span className="text-white">
-        {selectedOption
-          ? options.find((opt) => opt.value === selectedOption)?.label
-          : "Filter By"}
-      </span>
-      <IoFilter className="text-white" />
-    </div>
-    {isOpen && (
-      <div className="absolute top-full left-0 mt-1 w-full bg-[#0f172b] border border-white rounded-md z-10">
-        {options.map((option) => (
-          <div
-            key={option.value}
-            className={`px-4 py-2 cursor-pointer hover:bg-gray-700 text-white ${
-              selectedOption === option.value ? "bg-gray-700 font-medium" : ""
-            }`}
-            onClick={() => handleSelect(option)}
-          >
-            {option.label}
+          {/* Search Bar */}
+          <div className="flex items-center gap-4 w-full md:w-auto">
+            {/* Search */}
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search Client..."
+                className="border border-white text-white bg-transparent rounded-md px-4 pr-10 py-2 h-10 focus:outline-none"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <lord-icon
+                src="https://cdn.lordicon.com/pagmnkiz.json"
+                trigger="hover"
+                colors="primary:#ffffff,secondary:#9ce5f4"
+                style={{ width: "20px", height: "20px" }}
+                class="absolute right-3 top-1/2 transform -translate-y-1/2"
+              ></lord-icon>
+            </div>
+
+            {/* Filter Dropdown */}
+            <div className="relative">
+              <div
+                className="flex items-center justify-between gap-2 border border-white rounded-md px-4 py-2 h-10 cursor-pointer min-w-[130px]"
+                onClick={() => setIsOpen(!isOpen)}
+              >
+                <span className="text-white">
+                  {selectedOption
+                    ? options.find((opt) => opt.value === selectedOption)?.label
+                    : "Filter By"}
+                </span>
+                <IoFilter className="text-white" />
+              </div>
+              {isOpen && (
+                <div className="absolute top-full left-0 mt-1 w-full bg-[#0f172b] border border-white rounded-md z-10">
+                  {options.map((option) => (
+                    <div
+                      key={option.value}
+                      className={`px-4 py-2 cursor-pointer hover:bg-gray-700 text-white ${selectedOption === option.value ? "bg-gray-700 font-medium" : ""
+                        }`}
+                      onClick={() => handleSelect(option)}
+                    >
+                      {option.label}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Refresh Icon */}
+            <div
+              className="flex items-center justify-center h-10 w-10 border border-white rounded-md cursor-pointer hover:bg-gray-700"
+              onClick={() => {
+                setSelectedOption("");
+                setSearchQuery("");
+                setIsOpen(false);
+              }}
+            >
+              <lord-icon
+                src="https://cdn.lordicon.com/rsbokaso.json"
+                trigger="hover"
+                colors="primary:#ffffff"
+                style={{ width: "20px", height: "20px" }}
+              ></lord-icon>
+            </div>
+
+            {/* Create Client Button */}
+            <button
+              className="h-10 px-4 font-bold text-black rounded-md hover:opacity-90 transition duration-300"
+              style={{ backgroundColor: "#D2DE07" }}
+              onClick={() => navigate("/create-client")}
+            >
+              + Add Client
+            </button>
           </div>
-        ))}
-      </div>
-    )}
-  </div>
- 
-  {/* Refresh Icon */}
-  <div
-    className="flex items-center justify-center h-10 w-10 border border-white rounded-md cursor-pointer hover:bg-gray-700"
-    onClick={() => {
-      setSelectedOption("");
-      setSearchQuery("");
-      setIsOpen(false);
-    }}
-  >
-    <lord-icon
-      src="https://cdn.lordicon.com/rsbokaso.json"
-      trigger="hover"
-      colors="primary:#ffffff"
-      style={{ width: "20px", height: "20px" }}
-    ></lord-icon>
-  </div>
- 
-  {/* Create Client Button */}
-  <button
-    className="h-10 px-4 font-bold text-black rounded-md hover:opacity-90 transition duration-300"
-    style={{ backgroundColor: "#D2DE07" }}
-    onClick={() => navigate("/create-client")}
-  >
-    + Add Client
-  </button>
-</div>
- 
- 
-</div>
- 
+
+
+        </div>
+
 
       </div>
 
@@ -470,26 +419,6 @@ const Client = () => {
                       <button onClick={() => handlePageChange(totalPages)} disabled={currentPage === totalPages}> <TfiControlSkipForward /></button>
                     </div>
                   </div>
-
-
-                  {/* <div className="flex justify-end">
-                    <button
-                      className="font-bold px-4 py-2 text-black rounded-lg hover:opacity-90 transition duration-300"
-                      style={{ backgroundColor: "#D2DE07" }}
-                      onClick={() => navigate("/client-management")}
-                    >
-                      Cancel
-                    </button>
-                  </div> */}
-
-                  {/* <div className="fixed bottom-6 right-6 z-50">
-                    <button
-                      onClick={() => navigate("/create-client")}
-                      className="bg-[#D2DE07] text-black font-bold py-2 px-4 rounded-md shadow-md hover:brightness-110 transition"
-                    >
-                      + Add Client
-                    </button>
-                  </div> */}
                 </td>
               </tr>
             </tfoot>

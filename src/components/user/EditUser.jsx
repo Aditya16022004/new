@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import Select from 'react-select';
 
 const EditUser = () => {
   const { id } = useParams();
@@ -38,6 +39,10 @@ const EditUser = () => {
   const [statusError, setStatusError] = useState("");
   const [popupType, setPopupType] = useState(""); // "success" or "error"
   const [popupMessage, setPopupMessage] = useState("");
+  const clientOptions = orgs.map((org) => ({
+    label: org.org_name,
+    value: org.org_name, // or use org.org_id if that's what you want to store
+  }));
 
 
   useEffect(() => {
@@ -46,14 +51,14 @@ const EditUser = () => {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
 
         const [orgsRes, rolesRes, countriesRes] = await Promise.all([
-          fetch(`${apiURL}/organizations`, {
-            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+          fetch(`${apiURL}/client`, {
+            headers: { Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}` },
           }),
           fetch(`${apiURL}/roles`, {
-            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+            headers: { Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}` },
           }),
           fetch(`${apiURL}/countries`, {
-            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+            headers: { Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}` },
           }),
         ]);
 
@@ -61,18 +66,24 @@ const EditUser = () => {
           throw new Error("Failed to fetch dropdowns");
         }
 
-        const [orgData, roleData, countryData] = await Promise.all([
+        const [orgDataRaw, roleData, countryData] = await Promise.all([
           orgsRes.json(),
           rolesRes.json(),
           countriesRes.json(),
         ]);
+
+        const orgData = orgDataRaw.map((org) => ({
+          ...org,
+          org_id: org.clientId,
+          org_name: org.clientName,
+        }));
 
         setOrgs(orgData);
         setRoles(roleData);
         setCountries(countryData);
 
         const userRes = await fetch(`${apiURL}/users/${id}`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+          headers: { Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}` },
         });
 
         if (!userRes.ok) throw new Error("Failed to fetch user");
@@ -88,7 +99,7 @@ const EditUser = () => {
 
         setUser({
           ...userData,
-          org_name: orgMatch?.org_name || "",
+          org_name: userData.org_id || [],
           role_name: roleMatch?.role_name || "",
           country_name: countryMatch?.country_name || "",
         });
@@ -136,7 +147,7 @@ const EditUser = () => {
   };
 
   const validateOrganization = (value) => {
-    if (!value) {
+    if (!value || value.length === 0) {
       setOrganizationError("Organization is required");
     } else {
       setOrganizationError("");
@@ -182,78 +193,83 @@ const EditUser = () => {
   };
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  validatefname(user.fname);
-  validatelname(user.lname);
-  validateEmail(user.email);
-  validatePhone(user.contact_no);
-  validateOrganization(user.org_name);
-  validateRole(user.role_name);
-  validateCountry(user.country_name);
+    validatefname(user.fname);
+    validatelname(user.lname);
+    validateEmail(user.email);
+    validatePhone(user.contact_no);
+    validateOrganization(user.org_name);
+    validateRole(user.role_name);
+    validateCountry(user.country_name);
 
-  const requiredFields = [
-    { field: user.username, name: "Username" },
-    { field: user.fname, name: "First Name" },
-    { field: user.lname, name: "Last Name" },
-    { field: user.email, name: "Email" },
-    { field: user.contact_no, name: "Contact Number" },
-    { field: user.org_name, name: "Organization" },
-    { field: user.role_name, name: "Role" },
-    { field: user.country_name, name: "Country" },
-    { field: user.is_active ? "active" : "inactive", name: "Status" },
-  ];
+    const requiredFields = [
+      { field: user.username, name: "Username" },
+      { field: user.fname, name: "First Name" },
+      { field: user.lname, name: "Last Name" },
+      { field: user.email, name: "Email" },
+      { field: user.contact_no, name: "Contact Number" },
+      { field: user.org_name, name: "Organization" },
+      { field: user.role_name, name: "Role" },
+      { field: user.country_name, name: "Country" },
+      { field: user.is_active ? "active" : "inactive", name: "Status" },
+    ];
 
-  const missingFields = requiredFields.filter((f) => !f.field || f.field.trim() === "");
-
-  const hasErrors =
-    missingFields.length > 0 ||
-    fnameError || lnameError || emailError || phoneError ||
-    organizationError || roleError || countryError;
-
-  if (hasErrors) {
-    setPopupType("error");
-    setPopupMessage("Please fill all required fields correctly.");
-    setShowPopup(true);
-    return;
-  }
-
-  try {
-    const apiURL = import.meta.env.VITE_API_BASE_URL;
-
-    const payload = {
-      ...user,
-      contact_no: user.contact_no.startsWith(countryCode)
-        ? user.contact_no.replace(countryCode, "")
-        : user.contact_no,
-    };
-
-    const response = await fetch(`${apiURL}/users/${id}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
-      body: JSON.stringify(payload),
+    const missingFields = requiredFields.filter((f) => {
+      if (typeof f.field === "string") {
+        return f.field.trim() === "";
+      }
+      return f.field === null || f.field === undefined || f.field.length === 0;
     });
 
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Failed to update user");
+    const hasErrors =
+      missingFields.length > 0 ||
+      fnameError || lnameError || emailError || phoneError ||
+      organizationError || roleError || countryError;
 
-    setPopupType("success");
-    setPopupMessage("User Updated Successfully");
-    setShowPopup(true);
+    if (hasErrors) {
+      setPopupType("error");
+      setPopupMessage("Please fill all required fields correctly.");
+      setShowPopup(true);
+      return;
+    }
 
-    setTimeout(() => {
-      setShowPopup(false);
-      navigate("/user");
-    }, 1500);
-  } catch (err) {
-    setPopupType("error");
-    setPopupMessage(err.message || "Something went wrong.");
-    setShowPopup(true);
-  }
-};
+    try {
+      const apiURL = import.meta.env.VITE_API_BASE_URL;
+
+      const payload = {
+        ...user,
+        contact_no: user.contact_no.startsWith(countryCode)
+          ? user.contact_no.replace(countryCode, "")
+          : user.contact_no,
+      };
+
+      const response = await fetch(`${apiURL}/users/${id}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Failed to update user");
+
+      setPopupType("success");
+      setPopupMessage("User Updated Successfully");
+      setShowPopup(true);
+
+      setTimeout(() => {
+        setShowPopup(false);
+        navigate("/user");
+      }, 1500);
+    } catch (err) {
+      setPopupType("error");
+      setPopupMessage(err.message || "Something went wrong.");
+      setShowPopup(true);
+    }
+  };
 
 
   if (error) return <div>{error}</div>;
@@ -261,26 +277,25 @@ const EditUser = () => {
   return (
     <div className="flex-1 overflow-y-auto pt-4 w-full px-4">
       {showPopup && (
-  <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50">
-    <div className="bg-[#0c1220] text-white px-10 py-10 rounded-2xl shadow-2xl w-[500px] relative text-center">
-      <span
-        className="absolute top-4 right-6 text-gray-400 text-2xl cursor-pointer"
-        onClick={() => setShowPopup(false)}
-      >
-        ×
-      </span>
-      <div className={`w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6 ${
-        popupType === "success" ? "bg-green-500" : "bg-red-500"
-      }`}>
-        {popupType === "success" ? "✅" : "❌"}
-      </div>
-      <h2 className="text-2xl font-semibold mb-2">{popupMessage}</h2>
-      {popupType === "success" && (
-        <p className="text-base text-slate-400">Redirecting to user list...</p>
+        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50">
+          <div className="bg-[#0c1220] text-white px-10 py-10 rounded-2xl shadow-2xl w-[500px] relative text-center">
+            <span
+              className="absolute top-4 right-6 text-gray-400 text-2xl cursor-pointer"
+              onClick={() => setShowPopup(false)}
+            >
+              ×
+            </span>
+            <div className={`w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6 ${popupType === "success" ? "bg-green-500" : "bg-red-500"
+              }`}>
+              {popupType === "success" ? "✅" : "❌"}
+            </div>
+            <h2 className="text-2xl font-semibold mb-2">{popupMessage}</h2>
+            {popupType === "success" && (
+              <p className="text-base text-slate-400">Redirecting to user list...</p>
+            )}
+          </div>
+        </div>
       )}
-    </div>
-  </div>
-)}
 
       <h2 className="text-2xl font-bold text-white mb-4">Edit User</h2>
       <form onSubmit={handleSubmit} className="bg-[#0f172b] p-6 rounded-lg text-white">
@@ -293,7 +308,7 @@ const EditUser = () => {
               value={user.username}
               readOnly
               className="w-full px-4 py-2 rounded-md border border-gray-600 bg-[#1c1c1c] text-white cursor-not-allowed"
-              
+
             />
           </div>
 
@@ -309,7 +324,7 @@ const EditUser = () => {
               onBlur={(e) => validatefname(e.target.value)}
             />
             {fnameError && <p className="text-red-500 text-sm mt-1">{fnameError}</p>}
-            
+
           </div>
           <div>
             <label className="block mb-1">Last Name <span className="text-red-500">*</span></label>
@@ -322,7 +337,7 @@ const EditUser = () => {
               onBlur={(e) => validatelname(e.target.value)}
             />
             {lnameError && <p className="text-red-500 text-sm mt-1">{lnameError}</p>}
-            
+
           </div>
           <div>
             <label className="block mb-1">Email <span className="text-red-500">*</span></label>
@@ -335,10 +350,10 @@ const EditUser = () => {
               onBlur={(e) => validateEmail(e.target.value)}
             />
             {emailError && <p className="text-red-500 text-sm mt-1">{emailError}</p>}
-              {!emailError && emailSuccess && (
-                <p className="text-green-500 text-sm mt-1">{emailSuccess}</p>
-              )}
-            
+            {!emailError && emailSuccess && (
+              <p className="text-green-500 text-sm mt-1">{emailSuccess}</p>
+            )}
+
           </div>
           <div>
             <label className="block mb-1">Contact Number <span className="text-red-500">*</span></label>
@@ -373,44 +388,47 @@ const EditUser = () => {
               className="w-full px-4 py-2 rounded-md border border-gray-600 bg-[#0a101f] text-white"
             />
           </div>
-          {/* <div>
-            <label className="block mb-1">Organization <span className="text-red-500">*</span></label>
-            <select name="org_name" value={user.org_name} onChange={handleChange}
-            className="w-full px-4 py-2 rounded-md border border-gray-600 bg-[#0a101f] text-white"
-            >
-            <option value="">Select Organization</option>
-            {orgs.map((org) => (
-              <option key={org.org_id} value={org.org_name}>{org.org_name}</option>
-            ))}
-          </select>
-          </div> */}
 
           <div>
-  <label className="block mb-1">
-    Organization <span className="text-red-500">*</span>
-  </label>
-  <select
-    name="org_name"
-    value={user.org_name}
-    onChange={(e) => {
-      const value = e.target.value;
-      validateOrganization(value);
-      setUser((prev) => ({ ...prev, org_name: value }));
-    }}
-    className="w-full px-4 py-2 rounded-md border border-gray-600 bg-[#0a101f] text-white"
-    onBlur={(e) => validateOrganization(e.target.value)}
-
-  >
-    
-    <option value="">Select Organization</option>
-    {orgs.map((org) => (
-      <option key={org.org_id} value={org.org_name}>
-        {org.org_name}
-      </option>
-    ))}
-  </select>
-  {organizationError && <p className="text-red-500 text-sm">{organizationError}</p>}  
-</div>
+            <label className="block mb-1">
+              Organization <span className="text-red-500">*</span>
+            </label>
+            <Select
+              isMulti
+              options={clientOptions}
+              value={clientOptions.filter((opt) => user.org_name.includes(opt.value))}
+              onChange={(selectedOptions) => {
+                const selectedValues = selectedOptions.map((opt) => opt.value);
+                setUser((prev) => ({ ...prev, org_name: selectedValues }));
+                validateOrganization(selectedValues);
+              }}
+              onBlur={() => validateOrganization(user.org_name)}
+              className="text-black"
+              classNamePrefix="react-select"
+              styles={{
+                control: (base) => ({
+                  ...base,
+                  backgroundColor: '#0a101f',
+                  borderColor: '#4b5563',
+                  color: 'black',
+                }),
+                multiValueLabel: (base) => ({
+                  ...base,
+                  color: 'black',
+                }),
+                input: (base) => ({
+                  ...base,
+                  color: 'white',
+                }),
+                menu: (base) => ({
+                  ...base,
+                  backgroundColor: '#1a253f',
+                  color: 'black',
+                }),
+              }}
+            />
+            {organizationError && <p className="text-red-500 text-sm">{organizationError}</p>}
+          </div>
 
           <div>
             <label className="block mb-1">Role <span className="text-red-500">*</span></label>
@@ -448,27 +466,27 @@ const EditUser = () => {
             {countryError && <p className="text-red-500 text-sm mt-1">{countryError}</p>}
           </div>
           <div>
-          <label className="block mb-1">
-            Status <span className="text-red-500">*</span>
-          </label>
-          <select
-            name="is_active"
-            value={user.is_active ? "active" : "inactive"}
-            onChange={(e) =>
-              setUser((prev) => ({
-                ...prev,
-                is_active: e.target.value === "active",
-              }))
-            }
-            className="w-full px-4 py-2 rounded-md border border-gray-600 bg-[#0a101f] text-white"
-            
-          >
-            <option value="">Select Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-          {statusError && <p className="text-red-500 text-sm mt-1">{statusError}</p>}
-        </div>
+            <label className="block mb-1">
+              Status <span className="text-red-500">*</span>
+            </label>
+            <select
+              name="is_active"
+              value={user.is_active ? "active" : "inactive"}
+              onChange={(e) =>
+                setUser((prev) => ({
+                  ...prev,
+                  is_active: e.target.value === "active",
+                }))
+              }
+              className="w-full px-4 py-2 rounded-md border border-gray-600 bg-[#0a101f] text-white"
+
+            >
+              <option value="">Select Status</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+            {statusError && <p className="text-red-500 text-sm mt-1">{statusError}</p>}
+          </div>
 
         </div>
         {error && <p className="text-red-500 mt-4">{error}</p>}
@@ -483,7 +501,6 @@ const EditUser = () => {
           <button
             type="submit"
             className="bg-[#D2DE07] text-black px-4 py-2 rounded lg font-bold"
-            onClick={() => handleSubmit()}
           >
             Submit
           </button>

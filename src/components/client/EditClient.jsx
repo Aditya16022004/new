@@ -35,10 +35,16 @@ const EditClient = () => {
     const fetchClient = async () => {
       try {
         const res = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/client/${clientId}`
+          `${import.meta.env.VITE_API_BASE_URL}/client/${clientId}`,
+          {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': localStorage.getItem('token') || sessionStorage.getItem('token'),
+            },
+          }
         );
         const data = await res.json();
-        console.log("Fetched client data:", data);
         setClient(data);
         setOriginalClient(data);
       } catch (error) {
@@ -109,10 +115,14 @@ const EditClient = () => {
       try {
         //const nameToCheck = value.trim().toLowerCase();
         const res = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL
-          }/client/check-name?name=${encodeURIComponent(
-            value
-          ).toLowerCase()}&excludeId=${clientId}`
+          `${import.meta.env.VITE_API_BASE_URL}/client/check-name?name=${encodeURIComponent(value).toLowerCase()}&excludeId=${clientId}`,
+          {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`,
+            },
+          }
         );
         const data = await res.json();
 
@@ -156,46 +166,6 @@ const EditClient = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    // Perform update operation here
-    // Replace with your API call
-    // const formData = new FormData();
-    // formData.append("clientName", client.clientName);
-    // formData.append("clientId", client.clientId);
-    // formData.append("clientType", client.clientType);
-    // formData.append("clientStatus", client.clientStatus);
-    // if (client.clientLogo) {
-    //   formData.append("clientLogo", client.clientLogo);
-    // }
-
-    // await fetch(`/api/clients/${clientId}`, {
-    //   method: "PUT",
-    //   body: formData,
-    // });
-
-    // navigate("/client");
-
-    // if (!isClientChanged()) {
-    //   alert("No changes made");
-    //   return;
-    // }
-
-    // // Check client name uniqueness
-    // try {
-    //   const checkRes = await fetch(
-    //     `${import.meta.env.VITE_API_BASE_URL}/client/check-name?name=${encodeURIComponent(
-    //       client.org_name
-    //     )}&excludeId=${clientId}`
-    //   );
-    //   const checkData = await checkRes.json();
-
-    //   if (checkData.exists) {
-    //     alert("Client name already exists. Please choose a different name.");
-    //     return;
-    //   }
-    // } catch {
-    //   alert("Error checking client name uniqueness");
-    //   return;
-    // }
 
     // ✅ Check for unchanged data
     const isChanged = Object.keys(client).some(
@@ -217,11 +187,9 @@ const EditClient = () => {
       return;
     }
 
-    const userId = localStorage.getItem("userId");
     const payload = {
       org_name: client.org_name,
       is_active: client.is_active === "Active" || client.is_active === true,
-      updated_by: userId,
       logo_url: client.logo_url,
       contact_person_name: client.contact_person_name,
       contact_person_mobile: client.contact_person_mobile,
@@ -237,15 +205,14 @@ const EditClient = () => {
         `${import.meta.env.VITE_API_BASE_URL}/client/${clientId}`,
         {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
+          },
           body: JSON.stringify(payload),
         }
       );
 
-      // if (!res.ok) {
-      //   const errData = await res.json();
-      //   throw new Error(errData.message || "Update failed");
-      // }
       if (!res.ok) {
         let errMsg = "Update failed";
         try {
@@ -318,14 +285,7 @@ const EditClient = () => {
               // value={client.logo_url}
               onChange={handleFileInputChange}
             />
-            {/* <button
-              type="button"
-              onClick={handleFileInputClick}
-              className="h-[150px] w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent border rounded shadow flex flex-col items-center justify-center"
-            >
-              <FontAwesomeIcon icon={faUpload} size="2x" />
-              <span className="mt-2">Upload Logo</span>
-            </button> */}
+
             <div
               className="relative w-full h-[180px] border border-gray-400 rounded flex items-center justify-center cursor-pointer group overflow-hidden"
               onClick={handleFileInputClick}
@@ -350,19 +310,7 @@ const EditClient = () => {
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {/* <div className="mb-4">
-            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="client-id">
-              Client ID
-            </label>
-            <input
-              type="text"
-              id="client-id"
-              name="clientId"
-              value={client.clientId}
-              onChange={handleInputChange}
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-            />
-          </div> */}
+
           <div className="mb-4">
             <label
               className="block text-gray-700 text-sm font-bold mb-2"
@@ -541,13 +489,7 @@ const EditClient = () => {
             >
               Country
             </label>
-            {/* <input
-              type="text"
-              id="country"
-              name="country_id"
-              value={client.country_id || ""}
-              className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-            /> */}
+
             <div className="relative">
               <select
                 id="country"

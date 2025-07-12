@@ -43,25 +43,13 @@ const Login = () => {
       if (response.ok) {
         const token = data.token;
         const payload = JSON.parse(atob(token.split('.')[1]));
-        const userId = payload.id;
-        const roleId = payload.role_id;
-        const entityId = payload.entity_id;
-        localStorage.setItem("userId", userId);
-        localStorage.setItem("roleId", roleId);
-        localStorage.setItem("entityId", entityId);
-        sessionStorage.setItem("token", token);
-        localStorage.setItem("token", token);
-
         // Conditionally store based on Remember Me checkbox
         if (rememberMe) {
           localStorage.setItem("token", token);
-          localStorage.setItem("Username", username);
-          localStorage.setItem("password", password);
         } else {
           sessionStorage.setItem("token", token);
         }
 
-        console.log("Logged in user ID:", userId);
         navigate("/dashboard");
       } else {
         setError(data.message || "Login failed");
