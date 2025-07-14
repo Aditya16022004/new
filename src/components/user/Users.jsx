@@ -16,7 +16,7 @@ const User = () => {
         const response = await fetch(`${apiURL}/users`, {
           headers: {
             "Content-Type": "application/json",
-            Authorization: `${localStorage.getItem("token")}`,
+            Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
           },
         });
         if (!response.ok) {

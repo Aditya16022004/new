@@ -41,7 +41,7 @@ const EditUser = () => {
   const [popupMessage, setPopupMessage] = useState("");
   const clientOptions = orgs.map((org) => ({
     label: org.org_name,
-    value: org.org_name, // or use org.org_id if that's what you want to store
+    value: org.org_id, // or use org.org_id if that's what you want to store
   }));
 
 
