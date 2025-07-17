@@ -44,6 +44,7 @@ const Login = () => {
         const token = data.token;
         const payload = JSON.parse(atob(token.split('.')[1]));
         // Conditionally store based on Remember Me checkbox
+        sessionStorage.setItem("token", token);
         if (rememberMe) {
           localStorage.setItem("token", token);
         } else {
@@ -102,7 +103,7 @@ const Login = () => {
                   required
                 />
               </div>
-              
+
               <div className="mb-4 relative">
                 <label
                   className="block text-start text-white text-sm mb-2"

@@ -121,11 +121,11 @@ const TableComponent = ({ users }) => {
       const deleted_by = localStorage.getItem("userId");
 
       const response = await fetch(
-        `${apiURL}/users/${selectedUser}?deleted_by=${deleted_by}`,
+        `${apiURL}/users/${selectedUser}`,
         {
           method: "DELETE",
           headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
+            Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
           },
         }
       );

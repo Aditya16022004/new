@@ -1,14 +1,14 @@
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import { FaEllipsisV, FaPencilAlt, FaTrash } from "react-icons/fa";
+import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
 import { IoFilter } from "react-icons/io5";
+import { TfiControlSkipBackward, TfiControlSkipForward } from "react-icons/tfi";
 import { useNavigate } from "react-router-dom";
 import "../../assets/styles/common.css";
 import useClickAway from "../hooks/useClickAway";
 import "./client.css";
 import SuccessPopup from "./successPopUP";
-import { TfiControlSkipBackward, TfiControlSkipForward } from "react-icons/tfi";
-import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
 const Client = () => {
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(null);
@@ -133,7 +133,7 @@ const Client = () => {
 
   const handleEdit = (clientId, event) => {
     event.stopPropagation();
-    navigate(`/edit-client/${clientId}`);
+    navigate(`/client/edit/${clientId}`);
   };
 
   const handleDelete = (client, event) => {
@@ -296,7 +296,8 @@ const Client = () => {
             <button
               className="h-10 px-4 font-bold text-black rounded-md hover:opacity-90 transition duration-300"
               style={{ backgroundColor: "#D2DE07" }}
-              onClick={() => navigate("/create-client")}
+              // onClick={() => navigate("/create-client")}
+              onClick={() => navigate("/client/create")}
             >
               + Add Client
             </button>

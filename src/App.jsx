@@ -3,25 +3,34 @@ import Login from "./components/login/Login";
 import Dashboard from "./components/dashboard/Dashboard";
 import Client from "./components/client/Client";
 import ClientDetails from "./components/client/ClientDetails";
-import CreateClient from "./components/client/CreateClient";
-import EditClient from "./components/client/EditClient";
+import ClientForm from "./components/client/ClientForm";
+// import CreateClient from "./components/client/CreateClient";
+// import EditClient from "./components/client/EditClient";
 import Alert from "./components/alert/Alert";
-import Devicelist from "./components/device/Devicelist";
+// import Devicelist from "./components/device/Devicelist";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Location from "./components/location/Location";
 import LocationDetails from "./components/location/LocationDetails";
 import CreateLocation from "./components/location/CreateLocation";
 import AddDevice from "./components/device/AddDevice";
 import Users from "./components/user/Users";
-
+import DeviceList from "./components/deviceManagement/DeviceList";
+import DeviceAdd from "./components/deviceManagement/DeviceAdd";
 import Register from "./components/login/Register"; // Import SignUp component
 import OtpVerification from "./components/login/OtpVerification"; // Import OtpVerification component
 import ResetPassword from "./components/login/ResetPassword"; // Import ResetPassword component
 import ForgotPassword from "./components/login/ForgotPassword";
-
+import DeviceEdit from "./components/deviceManagement/DeviceEdit"; // Import DeviceEdit component
 import CreateUser from "./components/user/CreateUser";
 
 import EditUser from "./components/user/EditUser";
+import SI from "./components/system-management/system-management";
+import SI_Details from "./components/system-management/SI_Details";
+import CreateSI from "./components/system-management/CreateSI";
+import EditSI from "./components/system-management/EditSI";
+
+import LocationForm from "./components/location/CreateLocation";
+
 
 export default function App() {
   const bgColor = "#0F172B";
@@ -43,21 +52,36 @@ export default function App() {
           <Route path="dashboard" element={<Dashboard title="Dashboard" />} />
           <Route path="client" element={<Client />} />
           <Route path="client-details/:clientId" element={<ClientDetails />} />
-          <Route path="create-client" element={<CreateClient />} />
-          <Route path="edit-client/:clientId" element={<EditClient />} />
+          {/* <Route path="create-client" element={<CreateClient />} />
+          <Route path="edit-client/:clientId" element={<EditClient />} /> */}
+          <Route path="/client/create" element={<ClientForm />} />
+          <Route path="/client/edit/:clientId" element={<ClientForm />} />
           <Route path="user" element={<Users />} />
           <Route path="edit-user/:id" element={<EditUser />} />
           <Route path="create-user" element={<CreateUser />} />
           <Route path="alert" element={<Alert />} />
-          <Route path="device-list" element={<Devicelist />} />
+          {/* <Route path="device-list" element={<Devicelist />} /> */}
+          <Route path="device-list" element={<DeviceList />} />
+          <Route path="/device-add" element={<DeviceAdd />} />
+          <Route path="/device-edit/:dev_id" element={<DeviceEdit />} />
+
           <Route path="location" element={<Location />} />
 
           <Route
             path="Location-details/:locationId"
             element={<LocationDetails />}
           />
-          <Route path="create-location" element={<CreateLocation />} />
+          {/* <Route path="create-location" element={<CreateLocation />} /> */}
           <Route path="add-device" element={<AddDevice />} />
+
+          <Route path="system-management" element={<SI />} />
+          <Route path="si-details/:siId" element={<SI_Details />} />
+          <Route path="create-si" element={<CreateSI />} />
+          <Route path="edit-si/:siId" element={<EditSI />} />
+
+          <Route path="create-location" element={<LocationForm />} />
+          <Route path="edit-location/:id" element={<LocationForm />} />
+
         </Route>
       </Routes>
     </Router>

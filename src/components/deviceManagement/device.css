@@ -1,0 +1,30 @@
+/* .component-body {
+  background-color: #0f172b;
+  color: #fff;
+  min-height: 100vh;
+}
+
+.react-tabs__tab-list {
+  border-bottom: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 1rem;
+}
+
+.react-tabs__tab {
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  border: none;
+  color: #aaa;
+}
+
+.react-tabs__tab--selected {
+  color: yellow;
+  border-bottom: 2px solid yellow;
+  font-weight: bold;
+}
+
+table th {
+  font-weight: bold;
+} */

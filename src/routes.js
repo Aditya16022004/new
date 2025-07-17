@@ -10,6 +10,7 @@ import { LiaFileDownloadSolid } from "react-icons/lia";
 import { IoAlertCircleSharp } from "react-icons/io5";
 import { CiLocationOn } from "react-icons/ci";
 // import { FaUser } from "react-icons/fa";
+import { FaTools } from "react-icons/fa";
 
 export const routes = [
 
@@ -29,21 +30,10 @@ export const routes = [
     href: "/client",
     Icon: MdGroups,
   },
-  {
-    title: "Location",
+    {
+    title: "Location Management",
     Icon: CiLocationOn,
-    subRoutes: [
-      {
-        title: "Location Master",
-        href: "/location",
-        Icon: MdOutlineAddLocationAlt,
-      },
-      {
-        title: "Location Health",
-        href: "#",
-        Icon: MdOutlineNotListedLocation,
-      },
-    ],
+    href: "/location",
   },
   {
     title: "User Management",
@@ -59,5 +49,10 @@ export const routes = [
     title: "Report",
     href: "#",
     Icon: LiaFileDownloadSolid,
+  },
+   {
+    title: "System Management",
+    href: "/system-management",
+    Icon: FaTools,
   },
 ];

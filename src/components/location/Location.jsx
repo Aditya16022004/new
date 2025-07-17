@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IoFilter } from "react-icons/io5";
 import { FaEllipsisV, FaTrash, FaPencilAlt } from "react-icons/fa";
@@ -8,272 +9,142 @@ import Dropdown from "../Dropdown/Dropdown";
 
 const Location = () => {
   const navigate = useNavigate();
+  const [locations, setLocations] = useState([]);
   const [dropdownOpen, setDropdownOpen] = useState(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [selectedClient, setSelectedClient] = useState(null);
+  const [selectedLocation, setSelectedLocation] = useState(null);
   const [itemsPerPage, setItemsPerPage] = useState(5);
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedSiteStatus, setSelectedSiteStatus] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [sites, setSites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
-  // const sites = [
-  //   {
-  //     siteId: "P1DCMU07",
-  //     siteName: "Dombivali East",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU16",
-  //     siteName: "Titwala Thane",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU20",
-  //     siteName: "Ghatkopar Amrut Nagar",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU25",
-  //     siteName: "Purshottam Plaza, Kasarwadavli",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU27",
-  //     siteName: "Thane Sawarkarnagar",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU07",
-  //     siteName: "Dombivali East",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Inactive",
-  //   },
-  //   {
-  //     siteId: "P1DCMU16",
-  //     siteName: "Titwala Thane",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU20",
-  //     siteName: "Ghatkopar Amrut Nagar",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU25",
-  //     siteName: "Purshottam Plaza, Kasarwadavli",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU27",
-  //     siteName: "Thane Sawarkarnagar",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU07",
-  //     siteName: "Dombivali East",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Inactive",
-  //   },
-  //   {
-  //     siteId: "P1DCMU16",
-  //     siteName: "Titwala Thane",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU20",
-  //     siteName: "Ghatkopar Amrut Nagar",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU25",
-  //     siteName: "Purshottam Plaza, Kasarwadavli",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  //   {
-  //     siteId: "P1DCMU27",
-  //     siteName: "Thane Sawarkarnagar",
-  //     city: "Mumbai",
-  //     siteManager: "Buildint",
-  //     managerNumber: "9092347820",
-  //     status: "Active",
-  //   },
-  // ];
+  const [showRegionFilter, setShowRegionFilter] = useState(false);
+  const [showStateFilter, setShowStateFilter] = useState(false);
+  const [showCityFilter, setShowCityFilter] = useState(false);
+  const [selectedRegion, setSelectedRegion] = useState("");
+  const [selectedState, setSelectedState] = useState("");
+  const [selectedCity, setSelectedCity] = useState("");
+  const [successPopup, setSuccessPopup] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState("");
 
   useEffect(() => {
-    const fetchSites = async () => {
+    const fetchLocations = async () => {
       try {
-        const response = await fetch("http://localhost:3005/sites");
+        const apiURL = import.meta.env.VITE_API_BASE_URL;
+        const response = await fetch(`${apiURL}/locations`, {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
+          },
+        });
+
         if (!response.ok) {
-          throw new Error("Failed to fetch sites");
+          throw new Error("Failed to fetch locations");
         }
+
         const data = await response.json();
-        setSites(
-          data.map((site) => ({
-            siteId: site.dev_id,
-            siteName: site.name,
-            city: site.city_name,
-            siteManager: site.msc_name,
-            managerNumber: site.phone_no,
-            status: site.status, // Assuming status is always "Active" as per your example
-          }))
-        );
+        setLocations(data);
         setLoading(false);
-      } catch (error) {
-        setError(error.message);
+      } catch (err) {
+        setError(err.message);
         setLoading(false);
       }
     };
 
-    fetchSites();
+    fetchLocations();
   }, []);
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownOpen !== null) {
-        setDropdownOpen(null);
-      }
-    };
-
-    document.addEventListener("click", handleClickOutside);
-
-    return () => {
-      document.removeEventListener("click", handleClickOutside);
-    };
-  }, [dropdownOpen]);
-
-  const handleRowClick = (locationId) => {
-    navigate(`/location-details/${locationId}`);
+  const handleRowClick = (id) => {
+    navigate(`/location-details/${id}`);
   };
 
-  const handleItemsPerPageChange = (value) => {
-    setItemsPerPage(parseInt(value));
-    setCurrentPage(1);
+  const handleEdit = (id, e) => {
+    e.stopPropagation();
+    navigate(`/edit-location/${id}`);
   };
 
-  const filteredSites = sites
-    .filter((site) => {
-      const query = searchQuery.toLowerCase();
-      return site.siteId.toLowerCase().includes(query);
-      // site.siteName.toLowerCase().includes(query) ||
-      // site.city.toLowerCase().includes(query) ||
-      // site.siteManager.toLowerCase().includes(query) ||
-      // site.managerNumber.toLowerCase().includes(query) ||
-      // site.status.toLowerCase().includes(query)
-    })
-    .filter((site) => {
-      return selectedSiteStatus ? site.status === selectedSiteStatus : true;
-    });
 
-  const paginatedSites = filteredSites.slice(
+
+  const handleDelete = (id, e) => {
+    e.stopPropagation();
+    console.log("Delete clicked:", id);
+    setSelectedLocation(id);
+    setDeleteModalOpen(true);
+  };
+
+
+  const confirmDelete = async () => {
+    try {
+      const apiUrl = import.meta.env.VITE_API_BASE_URL;
+      const res = await fetch(`${apiUrl}/locations/${selectedLocation}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: ` ${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
+        },
+      });
+console.log("Delete response:", res);
+
+      if (!res.ok) throw new Error("Failed to delete location");
+
+      setDeleteModalOpen(false);
+      setSuccessPopup(true);
+
+      setLocations((prev) => prev.filter((loc) => loc.loc_id !== selectedLocation));
+
+      setTimeout(() => setSuccessPopup(false), 2000);
+    } catch (err) {
+      console.error("Delete error:", err);
+      alert("Error deleting location. Please try again.");
+    }
+  };
+
+
+
+  const toggleDropdown = (index, e) => {
+    e.stopPropagation();
+    setDropdownOpen(dropdownOpen === index ? null : index);
+  };
+
+  const filteredLocations = locations
+    .filter((location) =>
+      location.loc_name?.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+    .filter((loc) => (selectedRegion ? loc.region_name === selectedRegion : true))
+    .filter((loc) => (selectedState ? loc.state_name === selectedState : true))
+    .filter((loc) => (selectedCity ? loc.city_name === selectedCity : true))
+    .filter((loc) =>
+      selectedStatus === ""
+        ? true
+        : selectedStatus === "Active"
+          ? loc.is_active
+          : !loc.is_active
+    );
+
+  const paginatedLocations = filteredLocations.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
 
-  const toggleDropdown = (index, event) => {
-    event.stopPropagation();
-    setDropdownOpen(dropdownOpen === index ? null : index);
-  };
-
-  const handleSiteTypeSelection = (type) => {
-    setSelectedSiteStatus(type);
-  };
-
-  const handleEdit = (locationId, event) => {
-    event.stopPropagation();
-    navigate(`/edit-client/${locationId}`);
-  };
-
-  const handleDelete = (locationId, event) => {
-    event.stopPropagation();
-    setSelectedClient(locationId);
-    setDeleteModalOpen(true);
-  };
-
-  const confirmDelete = () => {
-    // Perform delete operation here
-    console.log("Deleted Location:", selectedLocation);
-    setDeleteModalOpen(false);
-    setSelectedClient(null);
-  };
-
-  // if (loading) {
-  //   return (
-  //     <div className="flex items-center justify-center h-[80vh] w-full">
-  //       <div className="loader"></div>
-  //     </div>
-  //   );
-  // }
-
-  // if (error) {
-  //   return <div>Error: {error}</div>;
-  // }
+  const totalPages = Math.ceil(filteredLocations.length / itemsPerPage);
 
   return (
     <div className="flex flex-col items-start justify-start p-3 pt-4 pl-1 2xl:gap-2 2xl:pt-6">
-      <div className="select-none flex flex-col md:flex-row justify-between w-full pb-4 pr-3 space-y-4 md:space-y-0">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between w-full pb-4 pr-3 space-y-4 md:space-y-0">
         <div>
-          <h1 className="font-bold text-xl md:text-2xl 2xl:text-3xl pl-3 mdl:pl-5">
-            Location Master
-          </h1>
-          <h4 className="text-xs md:text-sm pl-3 md:pl-5">Location list /</h4>
+          <h1 className="font-bold text-xl md:text-2xl 2xl:text-3xl pl-3">Location Master</h1>
+          <h4 className="text-xs md:text-sm pl-3">Location list /</h4>
         </div>
-        <div className="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-2 w-full md:w-auto px-3 md:px-0">
+
+        {/* Search / Filter / Add */}
+        <div className="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-2 w-full md:w-auto px-3">
           <div className="relative w-full md:w-auto flex items-center">
             <input
               type="text"
               placeholder="Search Location..."
-              className="w-full md:w-auto px-3 py-2 pr-12 border border-gray-300 bg-transparent rounded-md focus:outline-none focus:ring-1 "
-              // defaultValue={searchQuery}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              // onKeyDown={(e) => {
-              //   if (e.key === "Enter") {
-              //     setSearchQuery(e.target.value);
-              //   }
-              // }}
+              className="w-full px-3 py-2 pr-12 border border-gray-300 bg-transparent rounded-md focus:outline-none focus:ring-1"
               style={{ paddingRight: "3rem" }}
             />
             <lord-icon
@@ -290,165 +161,243 @@ const Location = () => {
               }}
             ></lord-icon>
           </div>
-          <div className="relative w-full md:w-auto">
+
+          {/* <select
+            className="appearance-none px-3 py-2 pr-10 border bg-[#0a101f] text-white border-gray-300 rounded-md focus:outline-none focus:ring-1"
+          >
+            <option value="">Filter By</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+          <IoFilter className="absolute right-3 top-[50%] transform -translate-y-1/2 text-white" /> */}
+          <div className="relative w-full md:w-auto flex items-center">
             <select
-              onChange={(event) => {
-                handleSiteTypeSelection(event.target.value);
-              }}
-              className="w-full md:w-auto appearance-none px-3 py-2 pr-10 border bg-[#0a101f] text-white border-gray-300 rounded-md focus:outline-none focus:ring-1"
+              className="appearance-none px-3 py-2 pr-10 border bg-[#0a101f] text-white border-gray-300 rounded-md focus:outline-none focus:ring-1"
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
             >
-              <option value="">Filter By</option>
-              <option value="Online">Online</option>
-              <option value="Offline">Offline</option>
+              <option value="">All</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
             </select>
-            <IoFilter className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white" />
+            <IoFilter className="absolute right-3 top-[50%] transform -translate-y-1/2 text-white pointer-events-none" />
           </div>
+
           <button
-            className="font-bold px-4 py-2 bg-cyan-500 hover:bg-cyan-600 rounded-lg"
+            className="bg-[#D2DE07] text-black font-bold py-2 px-4 rounded-md shadow-md hover:brightness-110 transition"
             onClick={() => navigate("/create-location")}
           >
             + Add Location
           </button>
         </div>
       </div>
+
+      {/* Table */}
       <div className="flex-1 overflow-visible p-3 w-full">
         <div className="overflow-visible relative">
           {loading ? (
-            <div className="flex items-center justify-center h-[50vh] w-full">
-              <div className="loader"></div>
-            </div>
+            <div className="flex items-center justify-center h-[50vh] w-full">Loading...</div>
+          ) : error ? (
+            <div className="text-red-500 text-center">{error}</div>
           ) : (
             <table className="table-auto w-full min-w-full">
-              <thead className="border-separate border-spacing-x-5 border-spacing-y-2 bg-[#0f172b] select-none">
+              <thead className="border-separate border-spacing-x-5 border-spacing-y-4 bg-[#0f172b] select-none">
                 <tr>
-                  <th className="px-4 py-2 text-left text-xs md:text-sm lg:text-base">
-                    Site ID
+                  <th className="px-4 py-2 text-left">Location Name</th>
+                  <th className="px-4 py-2 text-left">Branch Code</th>
+                  <th className="px-4 py-2 text-left">Country</th>
+
+                  {/* Region Header with Filter Icon */}
+                  <th className="px-4 py-2 text-left relative">
+                    Region
+                    <IoFilter
+                      className="inline ml-2 text-gray-400 cursor-pointer"
+                      onClick={() => setShowRegionFilter(!showRegionFilter)}
+                    />
+                    {showRegionFilter && (
+                      <div className="absolute top-full mt-1 left-0 bg-white text-black rounded shadow-md z-20">
+                        <div className="max-h-40 overflow-y-auto p-2">
+                          {[...new Set(locations.map(loc => loc.region_name))].map((region, i) => (
+                            <div
+                              key={i}
+                              onClick={() => {
+                                setSelectedRegion(region);
+                                setShowRegionFilter(false);
+                              }}
+                              className="cursor-pointer hover:bg-gray-200 px-2 py-1"
+                            >
+                              {region}
+                            </div>
+                          ))}
+                          <div
+                            className="text-red-500 text-sm mt-1 cursor-pointer"
+                            onClick={() => {
+                              setSelectedRegion("");
+                              setShowRegionFilter(false);
+                            }}
+                          >
+                            Clear
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </th>
-                  <th className="px-4 py-2 text-left text-xs md:text-sm lg:text-base">
-                    Site Name
+
+                  {/* State Header with Filter Icon */}
+                  <th className="px-4 py-2 text-left relative">
+                    State
+                    <IoFilter
+                      className="inline ml-2 text-gray-400 cursor-pointer"
+                      onClick={() => setShowStateFilter(!showStateFilter)}
+                    />
+                    {showStateFilter && (
+                      <div className="absolute top-full mt-1 left-0 bg-white text-black rounded shadow-md z-20">
+                        <div className="max-h-40 overflow-y-auto p-2">
+                          {[...new Set(locations.map(loc => loc.state_name))].map((state, i) => (
+                            <div
+                              key={i}
+                              onClick={() => {
+                                setSelectedState(state);
+                                setShowStateFilter(false);
+                              }}
+                              className="cursor-pointer hover:bg-gray-200 px-2 py-1"
+                            >
+                              {state}
+                            </div>
+                          ))}
+                          <div
+                            className="text-red-500 text-sm mt-1 cursor-pointer"
+                            onClick={() => {
+                              setSelectedState("");
+                              setShowStateFilter(false);
+                            }}
+                          >
+                            Clear
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </th>
-                  <th className="px-4 py-2 text-left text-xs md:text-sm lg:text-base">
+
+                  {/* City Header with Filter Icon */}
+                  <th className="px-4 py-2 text-left relative">
                     City
+                    <IoFilter
+                      className="inline ml-2 text-gray-400 cursor-pointer"
+                      onClick={() => setShowCityFilter(!showCityFilter)}
+                    />
+                    {showCityFilter && (
+                      <div className="absolute top-full mt-1 left-0 bg-white text-black rounded shadow-md z-20">
+                        <div className="max-h-40 overflow-y-auto p-2">
+                          {[...new Set(locations.map(loc => loc.city_name))].map((city, i) => (
+                            <div
+                              key={i}
+                              onClick={() => {
+                                setSelectedCity(city);
+                                setShowCityFilter(false);
+                              }}
+                              className="cursor-pointer hover:bg-gray-200 px-2 py-1"
+                            >
+                              {city}
+                            </div>
+                          ))}
+                          <div
+                            className="text-red-500 text-sm mt-1 cursor-pointer"
+                            onClick={() => {
+                              setSelectedCity("");
+                              setShowCityFilter(false);
+                            }}
+                          >
+                            Clear
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </th>
-                  <th className="px-4 py-2 text-left text-xs md:text-sm lg:text-base">
-                    Site Manager
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs md:text-sm lg:text-base">
-                    Manager Number
-                  </th>
-                  <th className="px-4 py-2 text-left text-xs md:text-sm lg:text-base">
-                    Status
-                  </th>
+
+                  <th className="px-4 py-2 text-left">Status</th>
+                  <th className="px-4 py-2 text-left">Actions</th>
                 </tr>
               </thead>
+
               <tbody>
-                {paginatedSites.map((client, index) => (
+                {paginatedLocations.map((location, index) => (
                   <tr
-                    key={index}
-                    className="text-xs md:text-sm lg:text-base border-b border-gray-600 cursor-default"
+                    key={location.loc_id}
+                    className="text-sm border-b border-gray-600 cursor-default hover:bg-[#1a253f]"
                   >
-                    <td
-                      className="px-4 py-2 flex items-center cursor-pointer"
-                      onClick={() => handleRowClick(client.siteId)}
-                    >
-                      {client.siteId}
-                    </td>
-                    <td className="px-4 py-2 min-w-[380px]">
-                      {client.siteName}
-                    </td>
-                    <td className="px-4 py-2">{client.city}</td>
-                    <td className="px-4 py-2">{client.siteManager}</td>
-                    <td className="px-4 py-2">{client.managerNumber}</td>
-                    <td className="px-4 py-2 relative flex items-center gap-2">
-                      <span className="w-14">{client.status}</span>
-                      <FaEllipsisV
-                        className="cursor-pointer"
-                        onClick={(e) => toggleDropdown(index, e)}
-                      />
+                    <td className="px-4 py-2">{location.loc_name || "—"}</td>
+                    <td className="px-4 py-2">{location.branch_code || "—"}</td>
+                    <td className="px-4 py-2">{location.country_name || "—"}</td>
+                    <td className="px-4 py-2">{location.region_name || "—"}</td>
+                    <td className="px-4 py-2">{location.state_name || "—"}</td>
+                    <td className="px-4 py-2">{location.city_name || "—"}</td>
+                    <td className="px-4 py-2">{location.is_active ? "Active" : "Inactive"}</td>
+                    <td className="px-4 py-2 relative">
+                      <FaEllipsisV onClick={(e) => toggleDropdown(index, e)} className="cursor-pointer" />
                       {dropdownOpen === index && (
                         <div
                           className="absolute right-0 mt-2 w-32 bg-[#0f172b] rounded-md shadow-lg z-10"
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) => e.stopPropagation()} // 🛑 Add this line
                         >
                           <div
-                            className="flex items-center justify-between py-2 px-4 hover:bg-[#1a253f] cursor-pointer rounded-md"
-                            onClick={(e) => handleEdit(client.siteId, e)}
+                            className="py-2 px-4 hover:bg-[#1a253f] cursor-pointer flex justify-between"
+                            onClick={(e) => handleEdit(location.loc_id, e)}
                           >
-                            Edit{" "}
-                            <FaPencilAlt
-                              className="ml-2 cursor-pointer"
-                              onClick={(e) => handleEdit(client.siteId, e)}
-                            />
+                            Edit <FaPencilAlt />
                           </div>
                           <div
-                            className="flex items-center justify-between py-2 px-4 hover:bg-[#1a253f] cursor-pointer rounded-md"
-                            onClick={(e) => handleDelete(client.siteId, e)}
+                            className="py-2 px-4 hover:bg-[#1a253f] cursor-pointer flex justify-between"
+                            onClick={(e) => handleDelete(location.loc_id, e)} // ✅ Corrected
                           >
-                            Delete <FaTrash className="ml-2" />
+                            Delete <FaTrash />
                           </div>
+
                         </div>
                       )}
+
                     </td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="alert-table-footer border-spacing-x-5 border-spacing-y-2 select-none">
+
+              <tfoot>
                 <tr>
-                  <td colSpan="4" className="p-3 pl-4 pr-4">
+                  <td colSpan="6" className="p-3">
                     <div className="flex gap-4 items-center">
-                      Items per page
-                      <div className="relative z-50"> {/* ✅ Add this wrapper */}
-                        <Dropdown
-                          header={`${itemsPerPage}`}
-                          values={[5, 10, 25, 50]}
-                          containerWidth="70px"
-                          bgColor="#0f172b"
-                          onChange={handleItemsPerPageChange}
-                          dropDirection={"100%"}
-                          dropBorder={"1px solid"}
-                        />
-                      </div>
+                      Items per page:
+                      <Dropdown
+                        header={`${itemsPerPage}`}
+                        values={[5, 10, 25, 50]}
+                        containerWidth="90px"
+                        bgColor="#0f172b"
+                        onChange={(val) => {
+                          setItemsPerPage(val);
+                          setCurrentPage(1);
+                        }}
+                      />
                     </div>
                   </td>
-                  <td colSpan="1" className="p-3 pl-4 pr-4">
-                    <div className="flex justify-center">
-                      Page {currentPage} of{" "}
-                      {Math.ceil(filteredSites.length / itemsPerPage)}
-                    </div>
-                  </td>
-                  <td colSpan="1" className="p-3 pl-4 pr-8">
-                    <div className="flex justify-between max-w-[80px]">
-                      <button
-                        onClick={() => setCurrentPage(1)}
-                        disabled={currentPage === 1}
-                      >
+                  <td colSpan="3" className="p-3 text-right">
+                    <div className="flex justify-end gap-2 items-center">
+                      <button disabled={currentPage === 1} onClick={() => setCurrentPage(1)}>
                         <TfiControlSkipBackward />
                       </button>
-                      <button
-                        onClick={() => setCurrentPage(currentPage - 1)}
-                        disabled={currentPage === 1}
-                      >
+                      <button disabled={currentPage === 1} onClick={() => setCurrentPage((p) => p - 1)}>
                         <IoIosArrowBack />
                       </button>
+                      <span>
+                        Page {currentPage} of {totalPages}
+                      </span>
                       <button
-                        onClick={() => setCurrentPage(currentPage + 1)}
-                        disabled={
-                          currentPage ===
-                          Math.ceil(filteredSites.length / itemsPerPage)
-                        }
+                        disabled={currentPage === totalPages}
+                        onClick={() => setCurrentPage((p) => p + 1)}
                       >
                         <IoIosArrowForward />
                       </button>
                       <button
-                        onClick={() =>
-                          setCurrentPage(
-                            Math.ceil(filteredSites.length / itemsPerPage)
-                          )
-                        }
-                        disabled={
-                          currentPage ===
-                          Math.ceil(filteredSites.length / itemsPerPage)
-                        }
+                        disabled={currentPage === totalPages}
+                        onClick={() => setCurrentPage(totalPages)}
                       >
                         <TfiControlSkipForward />
                       </button>
@@ -457,30 +406,38 @@ const Location = () => {
                 </tr>
               </tfoot>
             </table>
+
           )}
         </div>
       </div>
 
-      {/* Delete Modal */}
+      {/* Delete Confirmation Modal */}
       {deleteModalOpen && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-20">
-          <div className="bg-white rounded-lg p-4 w-1/3">
+          <div className="bg-[#0a101f] text-white rounded-lg p-4 w-1/3">
             <h2 className="text-lg font-bold mb-4">Confirm Delete</h2>
-            <p className="mb-4">Are you sure you want to delete this client?</p>
+            <p className="mb-4">Are you sure you want to delete this location?</p>
             <div className="flex justify-end">
-              <button
-                className="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded-lg mr-2"
-                onClick={() => setDeleteModalOpen(false)}
-              >
+              <button className="px-4 py-2 bg-black-300 rounded mr-2" onClick={() => setDeleteModalOpen(false)}>
                 Cancel
               </button>
-              <button
-                className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg"
-                onClick={confirmDelete}
-              >
+              <button className="px-4 py-2 bg-red-500 text-white rounded" onClick={confirmDelete}>
                 Delete
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ✅ Success Popup */}
+      {successPopup && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-30">
+          <div className="bg-[#0c1220] text-white px-10 py-10 rounded-2xl shadow-2xl w-[500px] text-center relative">
+            <div className="bg-green-500 w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6">
+              ✅
+            </div>
+            <h2 className="text-2xl font-semibold mb-2">Location Deleted Successfully</h2>
+            <p className="text-base text-slate-400">Refreshing list...</p>
           </div>
         </div>
       )}
@@ -489,3 +446,4 @@ const Location = () => {
 };
 
 export default Location;
+
