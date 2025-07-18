@@ -101,7 +101,9 @@ const LocationForm = () => {
           setAddress(data.loc_address || "");
         }
 
-        await fetchRegions(data.country_id);
+        await fetchRegions(data.country_id).then(() => {
+          setFormData((prev) => ({ ...prev, region_id: data.region_id }));
+        });
         await fetchStates(data.region_id).then(() => {
           setFormData((prev) => ({ ...prev, state_id: data.state_id }));
         });
