@@ -42,7 +42,7 @@ const LocationForm = () => {
   const [showPopup, setShowPopup] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [validationPopup, setValidationPopup] = useState(false);
-
+  const [statusError, setStatusError] = useState("");
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
@@ -96,7 +96,7 @@ const LocationForm = () => {
             city_id: data.city_id,
             working_hours: "",
             checklist: "",
-            // is_active: data.is_active
+            is_active: data.is_active ?? true,
           });
           setAddress(data.loc_address || "");
         }
@@ -482,6 +482,33 @@ const LocationForm = () => {
           {renderSelect("Location Type", "loc_type_id", locationTypes, "loc_type_name", "loc_type_id")}
           {renderInput("Working Hours (Optional)", "working_hours")}
           {renderInput("Checklist (Optional)", "checklist")}
+
+          {isEditMode && (
+            <div className="mb-4">
+              <label className="block text-sm font-bold mb-2">
+                Status <span className="text-red-500">*</span>
+              </label>
+              <select
+                name="is_active"
+                value={formData.is_active ? "active" : "inactive"}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    is_active: e.target.value === "active",
+                  }))
+                }
+                className="w-full px-4 py-2 rounded-md border border-gray-600 bg-[#0a101f] text-white"
+              >
+                <option value="">Select Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+
+              {statusError && (
+                <p className="text-red-500 text-sm mt-1">{statusError}</p>
+              )}
+            </div>
+          )}
 
           {/* Address Field */}
           <div className="text-white">
