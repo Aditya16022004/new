@@ -20,7 +20,7 @@ export const Navbar = ({ bgColor, textColor }) => {
     sessionStorage.removeItem("token");
     navigate("/");
   };
- 
+
   return (
     <>
       <div
@@ -37,17 +37,17 @@ export const Navbar = ({ bgColor, textColor }) => {
             />
             <Link to={"/"} className="logo font-bold text-2xl flex items-center space-x-2 cursor-pointer">
               {/* <Link to={"/"}> */}
-                <span
-                  className="text-xl sm:text-2xl 2xl:text-3xl select-none"
-                  style={{ color: textColor }}
-                >
-                  BuildINT
-                </span>
-                <img
-                  src="../src/assets/img/navbar/logo2_transparent.png"
-                  className="w-6 h-6 2xl:w-9 2xl:h-9 mt-1 select-none"
-                  alt="logo"
-                />
+              <span
+                className="text-xl sm:text-2xl 2xl:text-3xl select-none"
+                style={{ color: textColor }}
+              >
+                BuildINT
+              </span>
+              <img
+                src="../src/assets/img/navbar/logo2_transparent.png"
+                className="w-6 h-6 2xl:w-9 2xl:h-9 mt-1 select-none"
+                alt="logo"
+              />
               {/* </Link> */}
             </Link>
           </div>

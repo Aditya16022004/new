@@ -3,27 +3,28 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import TableComponent from "./TableComponent";
 import "./users.css";
+import useAuthFetch from '../hooks/useAuthFetch';
+
 
 const User = () => {
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [error, setError] = useState("");
+  const authFetch = useAuthFetch();
 
   useEffect(() => {
     const fetchUsers = async () => {
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const response = await fetch(`${apiURL}/users`, {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
-          },
+        const response = await authFetch({
+          url: `${apiURL}/users`,
+          method: "GET"
         });
-        if (!response.ok) {
+        console.log("Fetched users:", response.status, response.data);
+        if (response.status !== 200) {
           throw new Error("Failed to fetch users");
         }
-        const data = await response.json();
-        setUsers(data);
+        setUsers(response.data);
       } catch (err) {
         setError(err.message);
       }

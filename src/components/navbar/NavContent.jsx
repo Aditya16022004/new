@@ -1,14 +1,16 @@
 import { useClickAway } from "react-use";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 //import { Squash as Hamburger } from "hamburger-react";
 import { routes } from "../../routes";
 import { RiArrowDropDownLine } from "react-icons/ri";
 import { useNavigate, useLocation } from "react-router-dom";
 import { FiMenu } from "react-icons/fi"; // drawer-style icon
+import axios from "axios";
 export const NavContent = ({ bgColor, textColor, isOpen, setOpen }) => {
   // const [isOpen, setOpen] = useState(false);
   const [openSubMenu, setOpenSubMenu] = useState(null);
+  const [navAccess, setNavAccess] = useState({});
   const ref = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -17,6 +19,27 @@ export const NavContent = ({ bgColor, textColor, isOpen, setOpen }) => {
     setOpen(false);
     setOpenSubMenu(null);
   });
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const apiURL = import.meta.env.VITE_API_BASE_URL;
+        const response = await axios.get(`${apiURL}/userDetails`, {
+          headers: {
+            Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
+          },
+        });
+
+        const { navContent } = response.data;
+
+        setNavAccess(navContent || {}); // store navContent access flags
+      } catch (error) {
+        console.error("Failed to fetch user data:", error);
+      }
+    };
+
+    fetchUserData();
+  }, []);
 
   const handleSubMenuToggle = (idx) => {
     setOpenSubMenu((prev) => (prev === idx ? null : idx));
@@ -32,11 +55,11 @@ export const NavContent = ({ bgColor, textColor, isOpen, setOpen }) => {
   return (
     <div ref={ref}>
       <FiMenu
-  size={24}
-  color={textColor}
-  className="cursor-pointer"
-  onClick={() => setOpen(!isOpen)}
-/>
+        size={24}
+        color={textColor}
+        className="cursor-pointer"
+        onClick={() => setOpen(!isOpen)}
+      />
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -48,7 +71,9 @@ export const NavContent = ({ bgColor, textColor, isOpen, setOpen }) => {
             style={{ backgroundColor: bgColor }}
           >
             <ul className="grid gap-1">
-              {routes.map((route, idx) => {
+              {routes
+              .filter((route) => navAccess[route.title] !== false)
+              .map((route, idx) => {
                 const { Icon, subRoutes } = route;
                 const isActive = location.pathname === route.href;
 
@@ -63,9 +88,8 @@ export const NavContent = ({ bgColor, textColor, isOpen, setOpen }) => {
                         damping: 20,
                         delay: 0.1 + idx / 10,
                       }}
-                      className={`w-full p-[0.08rem] rounded-xl hover:bg-[#19223F] ${
-                        isActive ? "bg-[#19223F]" : ""
-                      }`}
+                      className={`w-full p-[0.08rem] rounded-xl hover:bg-[#19223F] ${isActive ? "bg-[#19223F]" : ""
+                        }`}
                     >
                       <button
                         onClick={() => {
@@ -79,15 +103,13 @@ export const NavContent = ({ bgColor, textColor, isOpen, setOpen }) => {
                       >
                         <div className="flex items-center gap-3 justify-start">
                           <Icon
-                            className={`nav-icon ${
-                              isActive ? "text-[#E6FC5F]" : ""
-                            }`}
+                            className={`nav-icon ${isActive ? "text-[#E6FC5F]" : ""
+                              }`}
                             style={{ color: !isActive ? textColor : "" }}
                           />
                           <span
-                            className={`flex gap-1 nav-label ${
-                              isActive ? "text-[#E6FC5F]" : ""
-                            } select-none`}
+                            className={`flex gap-1 nav-label ${isActive ? "text-[#E6FC5F]" : ""
+                              } select-none`}
                             style={{ color: !isActive ? textColor : "" }}
                           >
                             {route.title}
@@ -125,23 +147,20 @@ export const NavContent = ({ bgColor, textColor, isOpen, setOpen }) => {
                                 damping: 20,
                                 delay: 0.1 + idx / 20,
                               }}
-                              className={`w-full p-[0.08rem] rounded-xl hover:bg-[#19223F] ${
-                                isSubActive ? "bg-[#19223F]" : ""
-                              }`}
+                              className={`w-full p-[0.08rem] rounded-xl hover:bg-[#19223F] ${isSubActive ? "bg-[#19223F]" : ""
+                                }`}
                             >
                               <button
                                 onClick={() => handleNavigation(subRoute.href)}
                                 className="flex items-center justify-start w-full p-3 gap-3 rounded-xl bg-transparent border-none cursor-pointer"
                               >
                                 <subRoute.Icon
-                                  className={`nav-icon ${
-                                    isSubActive ? "text-[#E6FC5F]" : ""
-                                  } select-none`}
+                                  className={`nav-icon ${isSubActive ? "text-[#E6FC5F]" : ""
+                                    } select-none`}
                                 />
                                 <span
-                                  className={`flex gap-1 nav-label ${
-                                    isSubActive ? "text-[#E6FC5F]" : ""
-                                  } select-none`}
+                                  className={`flex gap-1 nav-label ${isSubActive ? "text-[#E6FC5F]" : ""
+                                    } select-none`}
                                   style={{ color: !isSubActive ? textColor : "" }}
                                 >
                                   {subRoute.title}

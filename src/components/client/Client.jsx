@@ -9,8 +9,10 @@ import "../../assets/styles/common.css";
 import useClickAway from "../hooks/useClickAway";
 import "./client.css";
 import SuccessPopup from "./successPopUP";
+import useAuthFetch from '../hooks/useAuthFetch';
 const Client = () => {
   const navigate = useNavigate();
+  const authFetch = useAuthFetch();
   const [dropdownOpen, setDropdownOpen] = useState(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState(null);
@@ -76,14 +78,10 @@ const Client = () => {
       const apiURL = import.meta.env.VITE_API_BASE_URL;
       try {
         //const res = await axios.get(`${apiURL}/client`);
-        const res = await axios.get(`${apiURL}/client`, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,  // ✅ Add token only here
-          },
+        const res = await authFetch({
+          url: `${apiURL}/client`,
+          method: "GET"
         });
-
         //setClients(res.data);
 
         // Ensure the data is an array
@@ -150,16 +148,10 @@ const Client = () => {
 
     try {
 
-      const response = await axios.post(
-        `${apiURL}/client/${selectedClient.clientId}`,
-        {}, // empty body
-        {
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
-          },
-        }
-      );
+      const response = await authFetch({
+        url: `${apiURL}/client/${selectedClient.clientId}`,
+        method: "POST"
+      });
 
       if (response.status === 200) {
         console.log("Client deleted successfully:", response.data);
@@ -186,27 +178,6 @@ const Client = () => {
   };
 
   useClickAway(modalRef, () => setDeleteModalOpen(false));
-
-  // Filter clients based on search query
-  // const filteredClients = Array.isArray(clients)
-  //   ? clients.filter((client) => {
-  //       const query = searchQuery.toLowerCase();
-
-  //       const matchesSearch =
-  //         client.clientName?.toLowerCase().includes(query) ||
-  //         client.clientId?.toString().toLowerCase().includes(query);
-
-  //       const matchesStatus =
-  //         selectedOption === "" ||
-  //         client.status?.toLowerCase() === selectedOption;
-  //       // return (
-  //       //   client.clientName.toLowerCase().includes(query) ||
-  //       //   client.clientId.toLowerCase().includes(query)
-  //       // );
-
-  //       return matchesSearch && matchesStatus;
-  //     })
-  //   : [];
 
   // Helper function to get status color
   const getStatusColor = (status) => {

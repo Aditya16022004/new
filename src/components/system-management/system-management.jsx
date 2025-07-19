@@ -9,29 +9,28 @@ import "./system-management.css";
 import SuccessPopup from "./successPopUP";
 import { TfiControlSkipBackward, TfiControlSkipForward } from "react-icons/tfi";
 import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
+import useAuthFetch from '../hooks/useAuthFetch';
 
 const SI = () => {
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-    const [selectedSI, setSelectedSI] = useState(null);
-//   const [selectedClient, setSelectedClient] = useState(null);
+  const [selectedSI, setSelectedSI] = useState(null);
+  //   const [selectedClient, setSelectedClient] = useState(null);
   const [selectedOption, setSelectedOption] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  const authFetch = useAuthFetch();
   const modalRef = useRef(null);
   const [searchQuery, setSearchQuery] = useState(""); //search query state
-const [si,setSI] = useState([]); // state for SI data   
-//   const [clients, setClients] = useState([]);
+  const [si, setSI] = useState([]); // state for SI data   
+  //   const [clients, setClients] = useState([]);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [showDeleteSuccessPopup, setShowDeleteSuccessPopup] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
+  const apiURL = import.meta.env.VITE_API_BASE_URL;
 
-  // Compute filtered + paginated data
- 
-
-
-    const filteredsi = Array.isArray(si)
+  const filteredsi = Array.isArray(si)
     ? si.filter((si) => {
       const query = searchQuery.toLowerCase();
       const matchesSearch =
@@ -40,7 +39,7 @@ const [si,setSI] = useState([]); // state for SI data
       const matchesStatus =
         selectedOption === "" ||
         (selectedOption === "active" && si.status === true) ||
-  (selectedOption === "inactive" && si.status === false);
+        (selectedOption === "inactive" && si.status === false);
       return matchesSearch && matchesStatus;
     })
     : [];
@@ -80,20 +79,19 @@ const [si,setSI] = useState([]); // state for SI data
 
   useEffect(() => {
     const fetchSi = async () => {
-      const apiURL = import.meta.env.VITE_API_BASE_URL;
-      console.log("API URL:", apiURL);
       try {
-        const res = await axios.get(`${apiURL}/si`);
-       
-      
-// Try accessing the right layer:
-const siList = Array.isArray(res.data) ? res.data :
-               Array.isArray(res.data.data) ? res.data.data :
-               [];
-setSI(siList);
+        const res = await authFetch({
+          url: `${apiURL}/si`,
+          method: 'GET'
+        });
 
 
-        // Ensure the data is an array
+        // Try accessing the right layer:
+        const siList = Array.isArray(res.data) ? res.data :
+          Array.isArray(res.data.data) ? res.data.data :
+            [];
+        setSI(siList);
+
         if (Array.isArray(res.data)) {
           setSI(res.data);
         } else {
@@ -148,12 +146,6 @@ setSI(siList);
     setDeleteModalOpen(true);
   };
 
-  // const confirmDelete = () => {
-  //   console.log("Deleted client:", selectedClient);
-  //   setDeleteModalOpen(false);
-  //   setSelectedClient(null);
-  // };
-
   const confirmDelete = async () => {
     if (!selectedSI) return;
 
@@ -161,25 +153,11 @@ setSI(siList);
     const userId = localStorage.getItem("userId");
 
     try {
-      // const response = await axios.post(`${apiURL}/client/${selectedClient}`, {
-      //   headers: {
-      //     "x-user-id": userId,
-      //     "Content-Type": "application/json",
-      //   },
-      //   data: {
-      //     deleted_by: userId, // <-- This is required by backend
-      //   },
-      // });
-      const response = await axios.post(
-        `${apiURL}/si/${selectedSI.siId}`,
-        { deleted_by: userId }, // payload/body
-        {
-          headers: {
-             Authorization: localStorage.getItem("token") || sessionStorage.getItem("token"),
-    "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await authFetch({
+        url: `${apiURL}/si/${selectedSI.siId}`,
+        method: "POST",
+        body: { deleted_by: userId },
+      });
 
       if (response.status === 200) {
         console.log("si deleted successfully:", response.data);
@@ -207,7 +185,7 @@ setSI(siList);
 
   useClickAway(modalRef, () => setDeleteModalOpen(false));
 
- 
+
   // Helper function to get status color
   const getStatusColor = (status) => {
     if (status === true) return "#10B981";   // green
@@ -223,110 +201,98 @@ setSI(siList);
           <h4 className="text-xs md:text-sm pt-1">SI List /</h4>
         </div>
         <div className="si-utility flex flex-col md:flex-row md:items-center md:justify-between gap-4 mt-4">
-  {/* Search Bar */}
-  <div className="flex items-center gap-4 w-full md:w-auto">
-  {/* Search */}
-  <div className="relative">
-    <input
-      type="text"
-      placeholder="Search SI..."
-      className="border border-white text-white bg-transparent rounded-md px-4 pr-10 py-2 h-10 focus:outline-none"
-      value={searchQuery}
-      onChange={(e) => setSearchQuery(e.target.value)}
-    />
-    <lord-icon
-      src="https://cdn.lordicon.com/pagmnkiz.json"
-      trigger="hover"
-      colors="primary:#ffffff,secondary:#9ce5f4"
-      style={{ width: "20px", height: "20px" }}
-      class="absolute right-3 top-1/2 transform -translate-y-1/2"
-    ></lord-icon>
-  </div>
- 
-  {/* Filter Dropdown */}
-  <div className="relative">
-    <div
-      className="flex items-center justify-between gap-2 border border-white rounded-md px-4 py-2 h-10 cursor-pointer min-w-[130px]"
-      onClick={() => setIsOpen(!isOpen)}
-    >
-      <span className="text-white">
-        {selectedOption
-          ? options.find((opt) => opt.value === selectedOption)?.label
-          : "Filter By"}
-      </span>
-      <IoFilter className="text-white" />
-    </div>
-    {isOpen && (
-      <div className="absolute top-full left-0 mt-1 w-full bg-[#0f172b] border border-white rounded-md z-10">
-        {options.map((option) => (
-          <div
-            key={option.value}
-            className={`px-4 py-2 cursor-pointer hover:bg-gray-700 text-white ${
-              selectedOption === option.value ? "bg-gray-700 font-medium" : ""
-            }`}
-            onClick={() => handleSelect(option)}
-          >
-            {option.label}
+          {/* Search Bar */}
+          <div className="flex items-center gap-4 w-full md:w-auto">
+            {/* Search */}
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search SI..."
+                className="border border-white text-white bg-transparent rounded-md px-4 pr-10 py-2 h-10 focus:outline-none"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <lord-icon
+                src="https://cdn.lordicon.com/pagmnkiz.json"
+                trigger="hover"
+                colors="primary:#ffffff,secondary:#9ce5f4"
+                style={{ width: "20px", height: "20px" }}
+                class="absolute right-3 top-1/2 transform -translate-y-1/2"
+              ></lord-icon>
+            </div>
+
+            {/* Filter Dropdown */}
+            <div className="relative">
+              <div
+                className="flex items-center justify-between gap-2 border border-white rounded-md px-4 py-2 h-10 cursor-pointer min-w-[130px]"
+                onClick={() => setIsOpen(!isOpen)}
+              >
+                <span className="text-white">
+                  {selectedOption
+                    ? options.find((opt) => opt.value === selectedOption)?.label
+                    : "Filter By"}
+                </span>
+                <IoFilter className="text-white" />
+              </div>
+              {isOpen && (
+                <div className="absolute top-full left-0 mt-1 w-full bg-[#0f172b] border border-white rounded-md z-10">
+                  {options.map((option) => (
+                    <div
+                      key={option.value}
+                      className={`px-4 py-2 cursor-pointer hover:bg-gray-700 text-white ${selectedOption === option.value ? "bg-gray-700 font-medium" : ""
+                        }`}
+                      onClick={() => handleSelect(option)}
+                    >
+                      {option.label}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Refresh Icon */}
+            <div
+              className="flex items-center justify-center h-10 w-10 border border-white rounded-md cursor-pointer hover:bg-gray-700"
+              onClick={() => {
+                setSelectedOption("");
+                setSearchQuery("");
+                setIsOpen(false);
+              }}
+            >
+              <lord-icon
+                src="https://cdn.lordicon.com/rsbokaso.json"
+                trigger="hover"
+                colors="primary:#ffffff"
+                style={{ width: "20px", height: "20px" }}
+              ></lord-icon>
+            </div>
+
+            {/* Create si Button */}
+            <button
+              className="h-10 px-4 font-bold text-black rounded-md hover:opacity-90 transition duration-300"
+              style={{ backgroundColor: "#D2DE07" }}
+              onClick={() => navigate("/create-si")}
+            >
+              + Add SI
+            </button>
           </div>
-        ))}
+        </div>
       </div>
-    )}
-  </div>
- 
-  {/* Refresh Icon */}
-  <div
-    className="flex items-center justify-center h-10 w-10 border border-white rounded-md cursor-pointer hover:bg-gray-700"
-    onClick={() => {
-      setSelectedOption("");
-      setSearchQuery("");
-      setIsOpen(false);
-    }}
-  >
-    <lord-icon
-      src="https://cdn.lordicon.com/rsbokaso.json"
-      trigger="hover"
-      colors="primary:#ffffff"
-      style={{ width: "20px", height: "20px" }}
-    ></lord-icon>
-  </div>
- 
-  {/* Create si Button */}
-  <button
-    className="h-10 px-4 font-bold text-black rounded-md hover:opacity-90 transition duration-300"
-    style={{ backgroundColor: "#D2DE07" }}
-    onClick={() => navigate("/create-si")}
-  >
-    + Add SI
-  </button>
-</div>
- 
- 
-</div>
- 
-
-      </div>
-
-
       <div className="si-table-container">
         <div className="overflow-x-auto">
           <table className="si-table-body">
             <thead className="border-separate border-spacing-x-5 border-spacing-y-2 bg-[#0f172b] select-none">
               <tr>
                 <th className="si-table-header">SI Name</th>
-                {/* <th className="client-table-header">Client ID</th> */}
-                {/* <th className="client-table-header">No. of Locations</th> */}
-                {/* <th className="client-table-header">Registration Number</th> */}
-                {/* <th className="client-table-header">Contact Number</th>
-                <th className="client-table-header">E-mail ID</th> */}
                 <th className="si-table-header">Status</th>
                 <th className="si-table-header">Actions</th>
               </tr>
             </thead>
             <tbody>
               {paginatedsi.map((si, index) => (
-                
+
                 <tr key={index} className="si-table-row text" onClick={() => handleRowClick(si.siId)}>
-                  
+
                   <td
                     className="si-table-cell flex items-center"
                     // onClick={() => handleRowClick(client.clientId)}
@@ -341,12 +307,6 @@ setSI(siList);
                       {si.siName}
                     </div>
                   </td>
-                  {/* <td className="client-table-cell">{client.clientId}</td> */}
-                  {/* <td className="client-table-cell">{si.locations}</td>
-                  <td className="client-table-cell">{si.regNumber}</td> */}
-
-                  {/* <td className="client-table-cell">{client.contact}</td>
-                  <td className="client-table-cell">{client.email}</td> */}
                   <td className="client-table-cell">
                     <span
                       style={{
@@ -419,26 +379,6 @@ setSI(siList);
                       <button onClick={() => handlePageChange(totalPages)} disabled={currentPage === totalPages}> <TfiControlSkipForward /></button>
                     </div>
                   </div>
-
-
-                  {/* <div className="flex justify-end">
-                    <button
-                      className="font-bold px-4 py-2 text-black rounded-lg hover:opacity-90 transition duration-300"
-                      style={{ backgroundColor: "#D2DE07" }}
-                      onClick={() => navigate("/client-management")}
-                    >
-                      Cancel
-                    </button>
-                  </div> */}
-
-                  {/* <div className="fixed bottom-6 right-6 z-50">
-                    <button
-                      onClick={() => navigate("/create-client")}
-                      className="bg-[#D2DE07] text-black font-bold py-2 px-4 rounded-md shadow-md hover:brightness-110 transition"
-                    >
-                      + Add Client
-                    </button>
-                  </div> */}
                 </td>
               </tr>
             </tfoot>

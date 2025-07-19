@@ -29,7 +29,6 @@ const Dashboard = ({ title }) => {
         });
         setLoading(false);
       } catch (error) {
-        console.error("Token verification failed:", error);
         localStorage.removeItem("token");
         sessionStorage.removeItem("token");
         navigate("/");

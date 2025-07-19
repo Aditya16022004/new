@@ -99,16 +99,15 @@ const ClientForm = () => {
     //   }));
     // }
     if (!isNonEmptyText(name) || name.trim() === "") {
-    setClientNameError("Client name cannot be blank.");
-    return;
-  }
+      setClientNameError("Client name cannot be blank.");
+      return;
+    }
     try {
       const response = await axios.get(`${apiURL}/check-name`, {
         params: { name },
         headers: {
-          Authorization: `${
-            localStorage.getItem("token") || sessionStorage.getItem("token")
-          }`,
+          Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")
+            }`,
         },
       });
 
@@ -152,9 +151,8 @@ const ClientForm = () => {
       const response = await axios.get(`${apiURL}/check-registration`, {
         params: { reg_number: regNumber },
         headers: {
-          Authorization: `${
-            localStorage.getItem("token") || sessionStorage.getItem("token")
-          }`,
+          Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")
+            }`,
         },
       });
 
@@ -179,9 +177,8 @@ const ClientForm = () => {
           `${import.meta.env.VITE_API_BASE_URL}/countries`,
           {
             headers: {
-              Authorization: `${
-                localStorage.getItem("token") || sessionStorage.getItem("token")
-              }`,
+              Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")
+                }`,
             },
           }
         );
@@ -225,9 +222,8 @@ const ClientForm = () => {
           `${import.meta.env.VITE_API_BASE_URL}/client/${clientId}`,
           {
             headers: {
-              Authorization: `${
-                localStorage.getItem("token") || sessionStorage.getItem("token")
-              }`,
+              Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")
+                }`,
             },
           }
         );
@@ -588,11 +584,25 @@ const ClientForm = () => {
     const method = isEditMode ? "PUT" : "POST";
     const token =
       localStorage.getItem("token") || sessionStorage.getItem("token");
+      console.log("logo_file", client.logo_file);
+    const formData = new FormData();
+    formData.append("logo", client.logo_file); // actual File object from <input type="file" />
+    formData.append("client_type", client.client_type);
+    formData.append("org_name", client.org_name);
+    formData.append("reg_number", client.reg_number);
+    formData.append("contact_person_email", client.contact_person_email);
+    formData.append("contact_person_mobile", client.contact_person_mobile);
+    formData.append("contact_person_name", client.contact_person_name);
+    formData.append("country_id", client.country_id);
+    formData.append("ho_address", client.ho_address);
+    formData.append("org_website", client.org_website);
+    formData.append("is_active", client.is_active === "Active" || client.is_active === true);
+    console.log("Submitting client data:", formData);
     try {
       const res = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json", Authorization: token },
-        body: JSON.stringify(payload),
+        headers: { Authorization: token },
+        body: formData,
       });
 
       if (!res.ok) {
@@ -638,13 +648,12 @@ const ClientForm = () => {
       {/* Error/Success Popup */}
       {popup.message && (
         <div
-          className={`fixed bottom-5 right-5 p-4 rounded shadow-lg text-white z-50 ${
-            popup.type === "success"
-              ? "bg-green-600"
-              : popup.type === "error"
+          className={`fixed bottom-5 right-5 p-4 rounded shadow-lg text-white z-50 ${popup.type === "success"
+            ? "bg-green-600"
+            : popup.type === "error"
               ? "bg-red-600"
               : "bg-gray-600"
-          }`}
+            }`}
         >
           {popup.message}
         </div>
@@ -708,15 +717,14 @@ const ClientForm = () => {
               onChange={handleInputChange}
               readOnly={isEditMode}
               onBlur={() => checkClientName(client.org_name)}
-              className={`appearance-none border rounded w-full py-2 px-3 leading-tight focus:outline-none focus:shadow-outline ${
-                isEditMode
-                  ? "bg-gray-300 text-gray-600 cursor-not-allowed border-gray-400"
-                  : "bg-transparent text-gray-700 border-gray-300"
-              } ${clientNameError ? "border-red-500" : ""}`}
+              className={`appearance-none border rounded w-full py-2 px-3 leading-tight focus:outline-none focus:shadow-outline ${isEditMode
+                ? "bg-gray-300 text-gray-600 cursor-not-allowed border-gray-400"
+                : "bg-transparent text-gray-700 border-gray-300"
+                } ${clientNameError ? "border-red-500" : ""}`}
 
-              //clientNameError ? "border-red-500" : "border-gray-300"
+            //clientNameError ? "border-red-500" : "border-gray-300"
 
-              // className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
+            // className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
             />
             {clientNameError && (
               <p className="text-red-500 text-xs mt-1">{clientNameError}</p>
@@ -794,12 +802,11 @@ const ClientForm = () => {
               //onBlur={handleBlur}
               readOnly={isEditMode}
               onBlur={() => checkRegistrationNumber(client.reg_number)}
-              className={`appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline ${
-                isEditMode
-                  ? "bg-gray-300 text-gray-600 cursor-not-allowed border-gray-400"
-                  : "bg-transparent text-gray-700 border-gray-300"
-              } ${registrationNumberError ? "border-red-500" : ""}`}
-              //className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
+              className={`appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline ${isEditMode
+                ? "bg-gray-300 text-gray-600 cursor-not-allowed border-gray-400"
+                : "bg-transparent text-gray-700 border-gray-300"
+                } ${registrationNumberError ? "border-red-500" : ""}`}
+            //className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
             />
             {registrationNumberError && (
               <p className="text-red-500 text-xs mt-1">
@@ -937,11 +944,10 @@ const ClientForm = () => {
                 }
               }}
               // className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
-              className={`bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-gray-400 ${
-                !isEditMode && !countryCode
-                  ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                  : "bg-transparent text-white-700"
-              }`}
+              className={`bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-gray-400 ${!isEditMode && !countryCode
+                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                : "bg-transparent text-white-700"
+                }`}
             />
             {errors.contact_person_mobile && (
               <p className="text-red-500 text-xs mt-1">

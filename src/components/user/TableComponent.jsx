@@ -15,9 +15,11 @@ import {
   TfiControlSkipBackward,
 } from "react-icons/tfi";
 import { IoFilter } from "react-icons/io5";
+import useAuthFetch from '../hooks/useAuthFetch';
 
 const TableComponent = ({ users }) => {
   const navigate = useNavigate();
+  const authFetch = useAuthFetch();
 
   const [dropdownOpen, setDropdownOpen] = useState(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -120,19 +122,12 @@ const TableComponent = ({ users }) => {
       const apiURL = import.meta.env.VITE_API_BASE_URL;
       const deleted_by = localStorage.getItem("userId");
 
-      const response = await fetch(
-        `${apiURL}/users/${selectedUser}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
-          },
-        }
-      );
+      const response = await authFetch({
+        url: `${apiURL}/users/${selectedUser}`,
+        method: "DELETE"
+      });
 
-      const result = await response.json();
-
-      if (!response.ok) throw new Error(result.error || "Failed to delete user");
+      if (response.status !== 200) throw new Error("Failed to delete user");
 
       setShowPopup(true);
       setTimeout(() => setShowPopup(false), 5000);
@@ -156,8 +151,8 @@ const TableComponent = ({ users }) => {
   return (
     <>
       <div className="flex-1 overflow-y-auto pt-3 w-full px-2">
-        
-              <h1 className="page-header select-none">User Management</h1>
+
+        <h1 className="page-header select-none">User Management</h1>
         {/* Popup */}
         {showPopup && (
           <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50">
@@ -221,14 +216,7 @@ const TableComponent = ({ users }) => {
           </button>
 
         </div>
-        {/* <div className="fixed bottom-6 right-6 z-50">
-          <button
-            onClick={handleCreateUser}
-            className="bg-[#D2DE07] text-black font-bold py-2 px-4 rounded-md shadow-md hover:brightness-110 transition"
-          >
-            + Add User
-          </button>
-        </div> */}
+
         {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-full table-auto text-white">

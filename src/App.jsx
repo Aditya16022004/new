@@ -4,6 +4,8 @@ import Dashboard from "./components/dashboard/Dashboard";
 import Client from "./components/client/Client";
 import ClientDetails from "./components/client/ClientDetails";
 import ClientForm from "./components/client/ClientForm";
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 // import CreateClient from "./components/client/CreateClient";
 // import EditClient from "./components/client/EditClient";
 import Alert from "./components/alert/Alert";
@@ -84,6 +86,7 @@ export default function App() {
 
         </Route>
       </Routes>
+      <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} />
     </Router>
   );
 }
