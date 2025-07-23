@@ -1,4 +1,4 @@
-
+ 
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IoFilter } from "react-icons/io5";
@@ -6,9 +6,10 @@ import { FaEllipsisV, FaTrash, FaPencilAlt } from "react-icons/fa";
 import { TfiControlSkipForward, TfiControlSkipBackward } from "react-icons/tfi";
 import { IoIosArrowForward, IoIosArrowBack } from "react-icons/io";
 import Dropdown from "../Dropdown/Dropdown";
-
+import useAuthFetch from '../hooks/useAuthFetch';
 const Location = () => {
   const navigate = useNavigate();
+  const authFetch = useAuthFetch();
   const [locations, setLocations] = useState([]);
   const [dropdownOpen, setDropdownOpen] = useState(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -26,23 +27,19 @@ const Location = () => {
   const [selectedCity, setSelectedCity] = useState("");
   const [successPopup, setSuccessPopup] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState("");
-
+ 
   useEffect(() => {
     const fetchLocations = async () => {
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const response = await fetch(`${apiURL}/locations`, {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
-          },
+        const response = await authFetch({url:`${apiURL}/locations`, method:"GET"
         });
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch locations");
-        }
-
-        const data = await response.json();
+ 
+        // if (!response.data) {
+        //   throw new Error("Failed to fetch locations");
+        // }
+ 
+        const data = response.data;
         setLocations(data);
         setLoading(false);
       } catch (err) {
@@ -50,61 +47,58 @@ const Location = () => {
         setLoading(false);
       }
     };
-
+ 
     fetchLocations();
   }, []);
-
+ 
   const handleRowClick = (id) => {
     navigate(`/location-details/${id}`);
   };
-
+ 
   const handleEdit = (id, e) => {
     e.stopPropagation();
     navigate(`/edit-location/${id}`);
   };
-
-
-
+ 
+ 
+ 
   const handleDelete = (id, e) => {
     e.stopPropagation();
     console.log("Delete clicked:", id);
     setSelectedLocation(id);
     setDeleteModalOpen(true);
   };
-
-
+ 
+ 
   const confirmDelete = async () => {
     try {
       const apiUrl = import.meta.env.VITE_API_BASE_URL;
-      const res = await fetch(`${apiUrl}/locations/${selectedLocation}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: ` ${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
-        },
+      const res = await authFetch({url:`${apiUrl}/locations/${selectedLocation}`,
+        method: "DELETE"
       });
 console.log("Delete response:", res);
-
-      if (!res.ok) throw new Error("Failed to delete location");
-
+ 
+      //if (!res.ok) throw new Error("Failed to delete location");
+ 
       setDeleteModalOpen(false);
       setSuccessPopup(true);
-
+ 
       setLocations((prev) => prev.filter((loc) => loc.loc_id !== selectedLocation));
-
+ 
       setTimeout(() => setSuccessPopup(false), 2000);
     } catch (err) {
       console.error("Delete error:", err);
       alert("Error deleting location. Please try again.");
     }
   };
-
-
-
+ 
+ 
+ 
   const toggleDropdown = (index, e) => {
     e.stopPropagation();
     setDropdownOpen(dropdownOpen === index ? null : index);
   };
-
+ 
   const filteredLocations = locations
     .filter((location) =>
       location.loc_name?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -119,14 +113,14 @@ console.log("Delete response:", res);
           ? loc.is_active
           : !loc.is_active
     );
-
+ 
   const paginatedLocations = filteredLocations.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
-
+ 
   const totalPages = Math.ceil(filteredLocations.length / itemsPerPage);
-
+ 
   return (
     <div className="flex flex-col items-start justify-start p-3 pt-4 pl-1 2xl:gap-2 2xl:pt-6">
       {/* Header */}
@@ -135,7 +129,7 @@ console.log("Delete response:", res);
           <h1 className="font-bold text-xl md:text-2xl 2xl:text-3xl pl-3">Location Master</h1>
           <h4 className="text-xs md:text-sm pl-3">Location list /</h4>
         </div>
-
+ 
         {/* Search / Filter / Add */}
         <div className="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-2 w-full md:w-auto px-3">
           <div className="relative w-full md:w-auto flex items-center">
@@ -161,7 +155,7 @@ console.log("Delete response:", res);
               }}
             ></lord-icon>
           </div>
-
+ 
           {/* <select
             className="appearance-none px-3 py-2 pr-10 border bg-[#0a101f] text-white border-gray-300 rounded-md focus:outline-none focus:ring-1"
           >
@@ -182,7 +176,7 @@ console.log("Delete response:", res);
             </select>
             <IoFilter className="absolute right-3 top-[50%] transform -translate-y-1/2 text-white pointer-events-none" />
           </div>
-
+ 
           <button
             className="bg-[#D2DE07] text-black font-bold py-2 px-4 rounded-md shadow-md hover:brightness-110 transition"
             onClick={() => navigate("/create-location")}
@@ -191,7 +185,7 @@ console.log("Delete response:", res);
           </button>
         </div>
       </div>
-
+ 
       {/* Table */}
       <div className="flex-1 overflow-visible p-3 w-full">
         <div className="overflow-visible relative">
@@ -206,7 +200,7 @@ console.log("Delete response:", res);
                   <th className="px-4 py-2 text-left">Location Name</th>
                   <th className="px-4 py-2 text-left">Branch Code</th>
                   <th className="px-4 py-2 text-left">Country</th>
-
+ 
                   {/* Region Header with Filter Icon */}
                   <th className="px-4 py-2 text-left relative">
                     Region
@@ -242,7 +236,7 @@ console.log("Delete response:", res);
                       </div>
                     )}
                   </th>
-
+ 
                   {/* State Header with Filter Icon */}
                   <th className="px-4 py-2 text-left relative">
                     State
@@ -278,7 +272,7 @@ console.log("Delete response:", res);
                       </div>
                     )}
                   </th>
-
+ 
                   {/* City Header with Filter Icon */}
                   <th className="px-4 py-2 text-left relative">
                     City
@@ -314,12 +308,12 @@ console.log("Delete response:", res);
                       </div>
                     )}
                   </th>
-
+ 
                   <th className="px-4 py-2 text-left">Status</th>
                   <th className="px-4 py-2 text-left">Actions</th>
                 </tr>
               </thead>
-
+ 
               <tbody>
                 {paginatedLocations.map((location, index) => (
                   <tr
@@ -352,15 +346,15 @@ console.log("Delete response:", res);
                           >
                             Delete <FaTrash />
                           </div>
-
+ 
                         </div>
                       )}
-
+ 
                     </td>
                   </tr>
                 ))}
               </tbody>
-
+ 
               <tfoot>
                 <tr>
                   <td colSpan="6" className="p-3">
@@ -406,11 +400,11 @@ console.log("Delete response:", res);
                 </tr>
               </tfoot>
             </table>
-
+ 
           )}
         </div>
       </div>
-
+ 
       {/* Delete Confirmation Modal */}
       {deleteModalOpen && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-20">
@@ -428,7 +422,7 @@ console.log("Delete response:", res);
           </div>
         </div>
       )}
-
+ 
       {/* ✅ Success Popup */}
       {successPopup && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-30">
@@ -444,6 +438,8 @@ console.log("Delete response:", res);
     </div>
   );
 };
-
+ 
 export default Location;
-
+ 
+ 
+ 

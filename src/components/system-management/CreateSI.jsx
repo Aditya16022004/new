@@ -4,6 +4,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SuccessPopup from "./successPopUP";
+import useAuthFetch from "../hooks/useAuthFetch";
 
 const CreateSI = () => {
   const navigate = useNavigate();
@@ -14,7 +15,7 @@ const CreateSI = () => {
 
   const [siName, setSIName] = useState("");
   const [siNameError, setSINameError] = useState("");
-
+const authFetch = useAuthFetch();
 
   const [showPopup, setShowPopup] = useState(false);
   const [popupMessage, setPopupMessage] = useState("");
@@ -39,14 +40,12 @@ const [customCityError, setCustomCityError] = useState("");
   const checkSIName = async (name) => {
     try { 
       const apiURL = import.meta.env.VITE_API_BASE_URL;
-      const response = await axios.get(`${apiURL}/check-name-si`, {
-        params: { si_name: name },
-        headers: {
-          Authorization: localStorage.getItem("token") || sessionStorage.getItem("token"),
-        },
+      const res = await authFetch({
+        url: `${apiURL}/check-name-si?si_name=${encodeURIComponent(name)}`,
+        method: "GET"
       });
 
-      if (response.data.exists) {
+      if (res.data.exists) {
         setSINameError("SI name already exists.");
       } else {
         setSINameError("");
@@ -62,11 +61,9 @@ const [customCityError, setCustomCityError] = useState("");
     const fetchCountries = async () => {
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const res = await axios.get(`${apiURL}/countries`, {
-          headers: {
-            Authorization:
-              localStorage.getItem("token") || sessionStorage.getItem("token"),
-          },
+        const res = await authFetch({
+          url: `${apiURL}/countries`,
+          method: "GET"
         });
         setCountries(res.data);
       } catch (err) {
@@ -83,12 +80,12 @@ const [customCityError, setCustomCityError] = useState("");
         setStates([]);
         return;
       }
+      //states/by-country/${selectedCountry}
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const res = await axios.get(`${apiURL}/states/by-country/${selectedCountry}`, {
-          headers: {
-            Authorization: localStorage.getItem("token") || sessionStorage.getItem("token"),
-          },
+        const res = await authFetch({
+          url: `${apiURL}/states/by-country/${selectedCountry}`,
+          method: "GET"
         });
         setStates(res.data);
         setSelectedState(""); // reset selected state
@@ -107,12 +104,12 @@ const [customCityError, setCustomCityError] = useState("");
         setCities([]);
         return;
       }
+      ///cities/by-state/${selectedState}
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const res = await axios.get(`${apiURL}/cities/by-state/${selectedState}`, {
-          headers: {
-            Authorization: localStorage.getItem("token") || sessionStorage.getItem("token"),
-          },
+        const res = await authFetch({
+          url: `${apiURL}/cities/by-state/${selectedState}`,
+          method: "GET"
         });
         setCities(res.data);
       } catch (err) {
@@ -148,7 +145,27 @@ const [customCityError, setCustomCityError] = useState("");
       return true;
     }
   };
+
+
+  const validateState = (value) => {
+    if (!value.trim()) {
+      setStateError("State is required");
+      return false;
+    } else {
+      setStateError("");
+      return true;
+    }
+  };
   
+  const validateCountry = (value) => {
+    if (!value.trim()) {
+      setCountryError("Country is required");
+      return false;
+    } else {
+      setCountryError("");
+      return true;
+    }
+  };
 const handleSubmit = async (e) => {
   const apiURL = import.meta.env.VITE_API_BASE_URL;
 
@@ -171,7 +188,10 @@ const handleSubmit = async (e) => {
     setStateError("Please select a state");
     isValid = false;
   }
-
+if(!siName){
+  setSINameError("SI name cannot be blank.");
+  isValid = false;
+}
   if (!city) {
     setCityError("Please select a city");
     isValid = false;
@@ -193,15 +213,12 @@ const handleSubmit = async (e) => {
 
   try {
     const apiURL = import.meta.env.VITE_API_BASE_URL;
-    const nameCheckResponse = await axios.get(`${apiURL}/check-name-si`, {
-      params: { si_name: siName },
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: localStorage.getItem("token") || sessionStorage.getItem("token"),
-      },
+    const res = await authFetch({
+      url: `${apiURL}/check-name-si?si_name=${encodeURIComponent(siName)}`,
+      method: "GET"
     });
 
-    if (nameCheckResponse.data.exists) {
+    if (res.data.exists) {
       setSINameError("SI name already exists.");
       return;
     }
@@ -256,18 +273,18 @@ if (isOtherCity) {
 
   try {
     const apiURL = import.meta.env.VITE_API_BASE_URL;
-    const response = await axios.post(`${apiURL}/si`, siData, {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: localStorage.getItem("token") || sessionStorage.getItem("token"),
-      },
+    const res = await authFetch({
+      url: `${apiURL}/si`,
+      method: "POST",
+      data:siData
     });
 
-    if (response.status === 200 || response.status === 201) {
-      setShowPopup(true);
-      setPopupMessage(response.data.message || response.data.error);
 
-      if (response.data.message) {
+    if (res.status === 200 || res.status === 201) {
+      setShowPopup(true);
+      setPopupMessage(res.data.message || res.data.error);
+
+      if (res.data.message) {
         setPopupType("success");
       } else {
         setPopupType("error");
@@ -375,7 +392,17 @@ if (isOtherCity) {
   <label className="block text-sm font-bold mb-2">Select Country *</label>
   <select
     value={selectedCountry}
-    onChange={(e) => setSelectedCountry(e.target.value)}
+   
+
+    onChange={(e) => {
+      const val = e.target.value;
+     
+      setSelectedCountry(e.target.value)
+    
+      // setIsOtherCity(val === "other");
+      validateCountry(val);
+    }}
+
     className="border rounded w-full px-4 py-2 bg-[#0a101f] text-white"
   >
     <option value="">-- Select Country --</option>
@@ -395,7 +422,14 @@ if (isOtherCity) {
     <label className="block text-sm font-bold mb-2">Select State *</label>
     <select
       value={selectedState}
-      onChange={(e) => setSelectedState(e.target.value)}
+     
+      onChange={(e) => {
+        const val = e.target.value;
+        setSelectedState(e.target.value)
+      
+        // setIsOtherCity(val === "other");
+        validateState(val);
+      }}
       className="border rounded w-full px-4 py-2 bg-[#0a101f] text-white"
     >
       <option value="">-- Select State --</option>
@@ -419,7 +453,7 @@ if (isOtherCity) {
       onChange={(e) => {
         const val = e.target.value;
         setCity(val);
-        setIsOtherCity(val === "other");
+        // setIsOtherCity(val === "other");
         validateCity(val);
       }}
       className="border rounded w-full px-4 py-2 bg-[#0a101f] text-white"
@@ -430,7 +464,7 @@ if (isOtherCity) {
           {c.city_name}
         </option>
       ))}
-      <option value="other">Other</option>
+      {/* <option value="other">Other</option> */}
     </select>
     {cityError && <p className="text-red-500 text-xs mt-1">{cityError}</p>}
   </div>

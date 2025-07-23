@@ -1,27 +1,33 @@
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
 import "react-tabs/style/react-tabs.css";
 import "../../assets/styles/common.css";
 import Dashboard from "../dashboard/Dashboard";
+import useAuthFetch from '../hooks/useAuthFetch';
+
 import "./client.css";
 
 const ClientDetails = () => {
   const { clientId } = useParams();
   const [tabIndex, setTabIndex] = useState(0);
   const [clientData, setClient] = useState(null);
+  const authFetch = useAuthFetch();
 
   useEffect(() => {
     const fetchClientDetails = async () => {
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const response = await axios.get(`${apiURL}/client/${clientId}`,{
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `${localStorage.getItem("token")||sessionStorage.getItem("token")}`,  // ✅ Add token only here
-          },
+        const response = await authFetch({
+          url: `${apiURL}/client/${clientId}`,
+          method: 'GET',
         });
+        //const response = await axios.get(`${apiURL}/client/${clientId}`,{
+        //   headers: {
+        //     "Content-Type": "application/json",
+        //     "Authorization": `${localStorage.getItem("token")||sessionStorage.getItem("token")}`,  // ✅ Add token only here
+        //   },
+        // });
         
         console.log("Client details fetched:", response.data);
         setClient(response.data);

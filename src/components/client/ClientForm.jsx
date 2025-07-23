@@ -1,13 +1,14 @@
 import { faChevronDown, faUpload } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import useAuthFetch from "../hooks/useAuthFetch";
 const apiURL = import.meta.env.VITE_API_BASE_URL;
 const ClientForm = () => {
   const { clientId } = useParams();
   const isEditMode = Boolean(clientId);
   const navigate = useNavigate();
+  const authFetch = useAuthFetch();
 
   const [client, setClient] = useState({
     org_name: "",
@@ -103,15 +104,22 @@ const ClientForm = () => {
       return;
     }
     try {
-      const response = await axios.get(`${apiURL}/check-name`, {
-        params: { name },
-        headers: {
-          Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")
-            }`,
-        },
+      // const response = await axios.get(`${apiURL}/check-name`, {
+      //   params: { name },
+      //   headers: {
+      //     Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")
+      //       }`,
+      //   },
+      // });
+      const response = await authFetch({
+        url: `${apiURL}/check-name?name=${encodeURIComponent(name)}`,
+        method: "GET",
       });
 
-      if (response.data.exists && (!isEditMode || name.trim() !== client.org_name)) {
+      if (
+        response.data.exists &&
+        (!isEditMode || name.trim() !== client.org_name)
+      ) {
         setClientNameError("Client name already exists.");
       } else {
         setClientNameError("");
@@ -123,37 +131,22 @@ const ClientForm = () => {
   };
 
   const checkRegistrationNumber = async (regNumber) => {
-    // if (!regNumber.trim()) return;
-    // try {
-    //   const res = await fetch(
-    //     `${
-    //       import.meta.env.VITE_API_BASE_URL
-    //     }/check-registration?reg_number=${encodeURIComponent(regNumber)}`
-    //   );
-    //   const data = await res.json();
-    //   if (data.exists) {
-    //     setErrors((prev) => ({
-    //       ...prev,
-    //       reg_number: "Registration number already exists.",
-    //     }));
-    //   } else {
-    //     setErrors((prev) => ({ ...prev, reg_number: null }));
-    //   }
-    // } catch (err) {
-    //   console.error("Error checking registration number:", err);
-    //   setErrors((prev) => ({
-    //     ...prev,
-    //     reg_number: "Error validating registration number.",
-    //   }));
-    // }
+   
 
     try {
-      const response = await axios.get(`${apiURL}/check-registration`, {
-        params: { reg_number: regNumber },
-        headers: {
-          Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")
-            }`,
-        },
+      // const response = await axios.get(`${apiURL}/check-registration`, {
+      //   params: { reg_number: regNumber },
+      //   headers: {
+      //     Authorization: `${
+      //       localStorage.getItem("token") || sessionStorage.getItem("token")
+      //     }`,
+      //   },
+      // });
+      const response = await authFetch({
+        url: `${apiURL}/check-registration?reg_number=${encodeURIComponent(
+          regNumber
+        )}`,
+        method: "GET",
       });
 
       if (
@@ -182,6 +175,10 @@ const ClientForm = () => {
             },
           }
         );
+        // const response = await authFetch({
+        //   url: `${apiURL}/countries`,
+        //   method: "GET",
+        // });
         const data = await res.json();
         setCountries(data);
         if (isEditMode) {
@@ -192,48 +189,29 @@ const ClientForm = () => {
       }
     };
 
-    // const fetchClient = async (countryList) => {
-    //   if (isEditMode) {
-    //     try {
-    //       const res = await fetch(
-    //         `${import.meta.env.VITE_API_BASE_URL}/client/${clientId}`
-    //       );
-    //       const data = await res.json();
-    //       setClient(data);
-    //       setOriginalClient(data);
-
-    //       // Set country code for existing client
-    //       if (data.country_id) {
-    //         const country = countries.find(
-    //           (c) => c.country_id === parseInt(data.country_id)
-    //         );
-    //         if (country) {
-    //           setCountryCode(country.country_code.toString());
-    //         }
-    //       }
-    //     } catch (err) {
-    //       console.error("Error fetching client:", err);
-    //     }
-    //   }
-    // };
+   
     const fetchClient = async (countryList) => {
       try {
-        const res = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/client/${clientId}`,
-          {
-            headers: {
-              Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")
-                }`,
-            },
-          }
-        );
-        const data = await res.json();
-        setClient(data);
-        setOriginalClient(data);
+        // const res = await fetch(
+        //   `${import.meta.env.VITE_API_BASE_URL}/client/${clientId}`,
+        //   {
+        //     headers: {
+        //       Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")
+        //         }`,
+        //     },
+        //   }
+        // );
+        // const data = await res.json();
+        const response = await authFetch({
+          url: `${apiURL}/client/${clientId}`,
+          method: "GET",
+        });
+        setClient(response.data);
+        setOriginalClient(response.data);
 
-        if (data.country_id) {
+        if (response.data.country_id) {
           const country = countryList.find(
-            (c) => c.country_id === parseInt(data.country_id)
+            (c) => c.country_id === parseInt(response.data.country_id)
           );
           if (country) {
             setCountryCode(country.country_code.toString());
@@ -353,29 +331,7 @@ const ClientForm = () => {
         break;
 
       case "country_id":
-        // const selectedCountry = countries.find(
-        //   (c) => c.country_id === parseInt(value)
-        // );
-        // if (selectedCountry) {
-        //   const code = selectedCountry.country_code.toString();
-        //   setCountryCode(code);
-
-        //   // Reset phone number with new country code
-        //   if (client.contact_person_mobile) {
-        //     const oldCode =
-        //       client.contact_person_mobile.match(/^\d+/)?.[0] || "";
-        //     const userPart = client.contact_person_mobile.slice(oldCode.length);
-        //     setClient((prev) => ({
-        //       ...prev,
-        //       contact_person_mobile: code + userPart,
-        //     }));
-        //   } else {
-        //     setClient((prev) => ({ ...prev, contact_person_mobile: code }));
-        //   }
-        // } else {
-        //   setCountryCode("");
-        // }
-        // break;
+       
         const selectedCountry = countries.find(
           (c) => c.country_id === parseInt(value)
         );
@@ -427,25 +383,7 @@ const ClientForm = () => {
         }
         return;
 
-      // let raw = value.replace(/\D/g, "");
-      // if (!raw.startsWith(countryCode)) {
-      //   raw = countryCode + raw.slice(countryCode.length);
-      // }
-
-      // const userPart = raw.slice(countryCode.length, countryCode.length + 10);
-      // const updated = countryCode + userPart;
-
-      // setClient((prev) => ({ ...prev, contact_person_mobile: updated }));
-
-      // if (userPart.length === 10) {
-      //   setErrors((prev) => ({ ...prev, contact_person_mobile: null }));
-      // } else if (userPart.length > 0) {
-      //   setErrors((prev) => ({
-      //     ...prev,
-      //     contact_person_mobile: "Contact number must be exactly 10 digits.",
-      //   }));
-      // }
-      // return;
+      
     }
   };
 
@@ -578,13 +516,13 @@ const ClientForm = () => {
     };
 
     const url = isEditMode
-      ? `${import.meta.env.VITE_API_BASE_URL}/client/${clientId}`
-      : `${import.meta.env.VITE_API_BASE_URL}/client`;
-
+      ? `${apiURL}/client/${clientId}`
+      : `${apiURL}/client`;
+    //const url = isEditMode ? `/client/${clientId}` : `/client`;
     const method = isEditMode ? "PUT" : "POST";
-    const token =
-      localStorage.getItem("token") || sessionStorage.getItem("token");
-      console.log("logo_file", client.logo_file);
+    // const token =
+    //   localStorage.getItem("token") || sessionStorage.getItem("token");
+    //console.log("logo_file", client.logo_file);
     const formData = new FormData();
     formData.append("logo", client.logo_file); // actual File object from <input type="file" />
     formData.append("client_type", client.client_type);
@@ -596,20 +534,31 @@ const ClientForm = () => {
     formData.append("country_id", client.country_id);
     formData.append("ho_address", client.ho_address);
     formData.append("org_website", client.org_website);
-    formData.append("is_active", client.is_active === "Active" || client.is_active === true);
+    formData.append(
+      "is_active",
+      client.is_active === "Active" || client.is_active === true
+    );
     console.log("Submitting client data:", formData);
     try {
-      const res = await fetch(url, {
+      // const res = await fetch(url, {
+      //   method,
+      //   headers: { Authorization: token },
+      //   body: formData,
+      // });
+      const res = await authFetch({
+        url,
         method,
-        headers: { Authorization: token },
-        body: formData,
+        data: formData,
+        headers:{
+          "Content-Type": "multipart/form-data",
+        }
       });
 
-      if (!res.ok) {
-        const text = await res.text();
-        const errData = text ? JSON.parse(text) : {};
-        throw new Error(errData.message || "Failed to save client");
-      }
+      // if (!res.ok) {
+      //   const text = await res.text();
+      //   const errData = text ? JSON.parse(text) : {};
+      //   throw new Error(errData.message || "Failed to save client");
+      // }
 
       setPopupMessage(
         isEditMode
@@ -648,12 +597,13 @@ const ClientForm = () => {
       {/* Error/Success Popup */}
       {popup.message && (
         <div
-          className={`fixed bottom-5 right-5 p-4 rounded shadow-lg text-white z-50 ${popup.type === "success"
-            ? "bg-green-600"
-            : popup.type === "error"
+          className={`fixed bottom-5 right-5 p-4 rounded shadow-lg text-white z-50 ${
+            popup.type === "success"
+              ? "bg-green-600"
+              : popup.type === "error"
               ? "bg-red-600"
               : "bg-gray-600"
-            }`}
+          }`}
         >
           {popup.message}
         </div>
@@ -717,14 +667,15 @@ const ClientForm = () => {
               onChange={handleInputChange}
               readOnly={isEditMode}
               onBlur={() => checkClientName(client.org_name)}
-              className={`appearance-none border rounded w-full py-2 px-3 leading-tight focus:outline-none focus:shadow-outline ${isEditMode
-                ? "bg-gray-300 text-gray-600 cursor-not-allowed border-gray-400"
-                : "bg-transparent text-gray-700 border-gray-300"
-                } ${clientNameError ? "border-red-500" : ""}`}
+              className={`appearance-none border rounded w-full py-2 px-3 leading-tight focus:outline-none focus:shadow-outline ${
+                isEditMode
+                  ? "bg-gray-300 text-gray-600 cursor-not-allowed border-gray-400"
+                  : "bg-transparent text-gray-700 border-gray-300"
+              } ${clientNameError ? "border-red-500" : ""}`}
 
-            //clientNameError ? "border-red-500" : "border-gray-300"
+              //clientNameError ? "border-red-500" : "border-gray-300"
 
-            // className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
+              // className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
             />
             {clientNameError && (
               <p className="text-red-500 text-xs mt-1">{clientNameError}</p>
@@ -802,11 +753,12 @@ const ClientForm = () => {
               //onBlur={handleBlur}
               readOnly={isEditMode}
               onBlur={() => checkRegistrationNumber(client.reg_number)}
-              className={`appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline ${isEditMode
-                ? "bg-gray-300 text-gray-600 cursor-not-allowed border-gray-400"
-                : "bg-transparent text-gray-700 border-gray-300"
-                } ${registrationNumberError ? "border-red-500" : ""}`}
-            //className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
+              className={`appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline ${
+                isEditMode
+                  ? "bg-gray-300 text-gray-600 cursor-not-allowed border-gray-400"
+                  : "bg-transparent text-gray-700 border-gray-300"
+              } ${registrationNumberError ? "border-red-500" : ""}`}
+              //className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
             />
             {registrationNumberError && (
               <p className="text-red-500 text-xs mt-1">
@@ -944,10 +896,11 @@ const ClientForm = () => {
                 }
               }}
               // className="bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline"
-              className={`bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-gray-400 ${!isEditMode && !countryCode
-                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                : "bg-transparent text-white-700"
-                }`}
+              className={`bg-transparent shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline disabled:cursor-not-allowed disabled:bg-transparent disabled:text-gray-400 ${
+                !isEditMode && !countryCode
+                  ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                  : "bg-transparent text-white-700"
+              }`}
             />
             {errors.contact_person_mobile && (
               <p className="text-red-500 text-xs mt-1">

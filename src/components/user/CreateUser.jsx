@@ -2,11 +2,13 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUpload } from "@fortawesome/free-solid-svg-icons";
-import { Eye, EyeOff } from "lucide-react"; // or use FontAwesome if preferred
+import { Eye, EyeOff } from "lucide-react";
 import Select from "react-select";
+import useAuthFetch from "../hooks/useAuthFetch";
 
 const CreateUser = () => {
   const navigate = useNavigate();
+  const authFetch = useAuthFetch();
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -23,7 +25,6 @@ const CreateUser = () => {
   const [role, setRole] = useState("");
   const [client, setClient] = useState([]);
   const [profileImage, setProfileImage] = useState(null);
-
 
   const [countries, setCountries] = useState([]);
   const [roles, setRoles] = useState([]);
@@ -43,11 +44,36 @@ const CreateUser = () => {
   const [roleError, setRoleError] = useState("");
   const [clientError, setClientError] = useState("");
   const [showPopup, setShowPopup] = useState(false);
+
   const clientOptions = clients.map((c) => ({
     value: c.clientId,
     label: c.clientName,
   }));
 
+  // Check username exists via API
+  const checkUsernameExists = async (value) => {
+    if (!value.trim()) return false;
+    try {
+      const apiUrl = import.meta.env.VITE_API_BASE_URL;
+      const res = await authFetch({
+        url: `${apiUrl}/check-username?username=${encodeURIComponent(value)}`,
+        method: "GET",
+      });
+
+      if (res.data.exists) {
+        setUsernameError("Username already exists");
+        return true;
+      } else {
+        setUsernameError("");
+        return false;
+      }
+    } catch (err) {
+      console.error("Error checking username:", err);
+      return false;
+    }
+  };
+
+  // VALIDATIONS
   const validateUsername = (value) => {
     if (!value.trim()) setUsernameError("Username is required");
     else setUsernameError("");
@@ -62,6 +88,7 @@ const CreateUser = () => {
     if (!value.trim()) setlnameError("Last name is required");
     else setlnameError("");
   };
+
   const validateClient = (value) => {
     if (!value || value.length === 0) {
       setClientError("Please select at least one client.");
@@ -69,14 +96,17 @@ const CreateUser = () => {
       setClientError("");
     }
   };
+
   const validateRole = (value) => {
     if (!value.trim()) setRoleError("Role is required");
     else setRoleError("");
   };
+
   const validateDesignation = (value) => {
     if (!value.trim()) setDesignationError("Designation is required");
     else setDesignationError("");
   };
+
   const validateEmail = (value) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!value.trim()) {
@@ -104,7 +134,9 @@ const CreateUser = () => {
     } else {
       const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/;
       if (!strongPasswordRegex.test(value)) {
-        setNewPasswordError("Password must include uppercase, lowercase, number & special character");
+        setNewPasswordError(
+          "Password must include uppercase, lowercase, number & special character"
+        );
         setPasswordSuccess("");
       } else {
         setNewPasswordError("");
@@ -112,14 +144,18 @@ const CreateUser = () => {
       }
     }
 
-    const confirmPasswordValue = document.getElementById("confirmPassword")?.value.trim();
+    const confirmPasswordValue = document
+      .getElementById("confirmPassword")
+      ?.value.trim();
     if (confirmPasswordValue) {
       validateConfirmPassword(confirmPasswordValue);
     }
   };
 
   const validateConfirmPassword = (value) => {
-    const newPasswordValue = document.getElementById("newPassword")?.value.trim();
+    const newPasswordValue = document
+      .getElementById("newPassword")
+      ?.value.trim();
     if (!value.trim()) {
       setConfirmPasswordError("Confirm password is required");
     } else if (value !== newPasswordValue) {
@@ -141,39 +177,21 @@ const CreateUser = () => {
     else setPhoneError("");
   };
 
-  const checkUsernameExists = async (value) => {
-    if (!value.trim()) return;
-    try {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL;
-      const response = await fetch(`${apiUrl}/users`);
-      const data = await response.json();
-      const exists = data.some((user) => user.username === value);
-      if (exists) {
-        setUsernameError("Username already exists");
-      }
-    } catch (err) {
-      console.error("Error checking username:", err);
-    }
-  };
-
+  // Fetch dropdown data
   useEffect(() => {
     const fetchData = async () => {
       try {
         const apiUrl = import.meta.env.VITE_API_BASE_URL;
         const [orgRes, rolesRes, countriesRes] = await Promise.all([
-          fetch(`${apiUrl}/client`, {
-            headers: {
-              "Authorization": `${localStorage.getItem("token") || sessionStorage.getItem("token")}`, // or just token if your backend doesn't require 'Bearer'
-            },
-          }),
-          fetch(`${apiUrl}/roles`),
-          fetch(`${apiUrl}/countries`)
+          authFetch({ url: `${apiUrl}/client`, method: "GET" }),
+          authFetch({ url: `${apiUrl}/roles`, method: "GET" }),
+          fetch(`${apiUrl}/countries`),
         ]);
 
         const [orgData, roleData, countryData] = await Promise.all([
-          orgRes.json(),
-          rolesRes.json(),
-          countriesRes.json()
+          orgRes.data,
+          rolesRes.data,
+          countriesRes.json(),
         ]);
 
         setClients(orgData);
@@ -186,7 +204,8 @@ const CreateUser = () => {
     fetchData();
   }, []);
 
-  const handleFileInputClick = () => document.getElementById("user-image").click();
+  const handleFileInputClick = () =>
+    document.getElementById("user-image").click();
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     setProfileImage(file);
@@ -195,6 +214,7 @@ const CreateUser = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Validate all fields
     validateUsername(username);
     validatefname(fname);
     validatelname(lname);
@@ -207,18 +227,39 @@ const CreateUser = () => {
     validateClient(client);
     validateDesignation(designation);
 
-    if (
-      usernameError || fnameError || lnameError || emailError || newPasswordError ||
-      confirmPasswordError || countryError || phoneError || designationError || roleError || clientError
-    ) return;
+    // Check username availability
+    const usernameExists = await checkUsernameExists(username);
+    if (usernameExists) return; // Stop form submission if duplicate username
 
     if (
-      !username || !fname || !lname || !email || !newPassword || !confirmPassword ||
-      !selectedCountry || !phone || !role || !client || !designation
-    ) {
-      // alert("All fields marked * are required");
+      usernameError ||
+      fnameError ||
+      lnameError ||
+      emailError ||
+      newPasswordError ||
+      confirmPasswordError ||
+      countryError ||
+      phoneError ||
+      designationError ||
+      roleError ||
+      clientError
+    )
       return;
-    }
+
+    if (
+      !username ||
+      !fname ||
+      !lname ||
+      !email ||
+      !newPassword ||
+      !confirmPassword ||
+      !selectedCountry ||
+      !phone ||
+      !role ||
+      !client ||
+      !designation
+    )
+      return;
 
     const payload = {
       username,
@@ -236,25 +277,26 @@ const CreateUser = () => {
 
     try {
       const apiUrl = import.meta.env.VITE_API_BASE_URL;
-      const res = await fetch(`${apiUrl}/createusers`, {
+      const res = await authFetch({
+        url: `${apiUrl}/createusers`,
         method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `${localStorage.getItem("token") || sessionStorage.getItem("token")}` },
-        body: JSON.stringify(payload),
+        data: payload,
       });
 
-      const result = await res.json();
-
-      if (res.ok) {
+      if (res.status >= 200 && res.status < 300) {
         setShowPopup(true);
-        setTimeout(() => {
-          navigate("/user");
-        }, 2000); // Wait 2 seconds before navigating
+        setTimeout(() => navigate("/user"), 2000);
       } else {
-        alert(result.error || "Error creating user");
+        const errorMessage = res.data?.error || "Error creating user";
+        if (errorMessage.includes("Username already exists")) {
+          setUsernameError(errorMessage); // show under username field
+        } else {
+          alert(errorMessage);
+        }
       }
     } catch (err) {
       console.error("Submit error:", err);
-      alert("Something went wrong");
+      alert(err?.data?.error || err?.message || "Something went wrong");
     }
   };
 
@@ -273,8 +315,12 @@ const CreateUser = () => {
             <div className="bg-green-500 w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6">
               ✅
             </div>
-            <h2 className="text-2xl font-semibold mb-2">User Created Successfully</h2>
-            <p className="text-base text-slate-400">Redirecting to user list...</p>
+            <h2 className="text-2xl font-semibold mb-2">
+              User Created Successfully
+            </h2>
+            <p className="text-base text-slate-400">
+              Redirecting to user list...
+            </p>
           </div>
         </div>
       )}
@@ -291,19 +337,16 @@ const CreateUser = () => {
             <input
               type="text"
               value={username}
-              onChange={(e) => {
-                setUsername(e.target.value);
-                if (e.target.value.trim()) setUsernameError("");
-              }}
-              onBlur={(e) => {
-                validateUsername(e.target.value);
-                checkUsernameExists(e.target.value);
-              }}
+              onChange={(e) => setUsername(e.target.value)}
+              onBlur={() => checkUsernameExists(username)}
+              placeholder="Username"
               className="bg-transparent shadow border rounded w-full py-2 px-3"
             />
-            {usernameError && <p className="text-red-500 text-sm">{usernameError}</p>}
+            {usernameError && (
+              <p style={{ color: "red" }}>{usernameError}</p>
+            )}
           </div>
-
+          
           {/* First Name */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">First Name *</label>
@@ -319,7 +362,7 @@ const CreateUser = () => {
             />
             {fnameError && <p className="text-red-500 text-sm">{fnameError}</p>}
           </div>
-
+ 
           {/* Last Name */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Last Name *</label>
@@ -335,7 +378,7 @@ const CreateUser = () => {
             />
             {lnameError && <p className="text-red-500 text-sm">{lnameError}</p>}
           </div>
-
+ 
           {/* Email */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Email *</label>
@@ -352,7 +395,7 @@ const CreateUser = () => {
             {emailError && <p className="text-red-500 text-sm">{emailError}</p>}
             {emailSuccess && !emailError && <p className="text-green-500 text-sm">{emailSuccess}</p>}
           </div>
-
+ 
           {/* New Password */}
           <div className="text-white relative">
             <label className="block text-start text-sm mb-2" htmlFor="newPassword">
@@ -385,8 +428,8 @@ const CreateUser = () => {
               <p className="text-green-500 text-sm mt-1">{passwordSuccess}</p>
             )}
           </div>
-
-
+ 
+ 
           {/* Confirm Password */}
           <div className="text-white relative">
             <label className="block text-start text-sm mb-2" htmlFor="confirmPassword">
@@ -423,8 +466,8 @@ const CreateUser = () => {
               <p className="text-green-500 text-sm mt-1">✓ Passwords Match</p>
             )}
           </div>
-
-
+ 
+ 
           {/* Country */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Country *</label>
@@ -449,7 +492,7 @@ const CreateUser = () => {
             </select>
             {countryError && <p className="text-red-500 text-sm">{countryError}</p>}
           </div>
-
+ 
           {/* Phone */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Phone *</label>
@@ -473,7 +516,7 @@ const CreateUser = () => {
             />
             {phoneError && <p className="text-red-500 text-sm">{phoneError}</p>}
           </div>
-
+ 
           {/* Designation */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Designation</label>
@@ -486,7 +529,7 @@ const CreateUser = () => {
             />
             {designationError && <p className="text-red-500 text-sm">{designationError}</p>}
           </div>
-
+ 
           {/* Role */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">User Role *</label>
@@ -506,7 +549,7 @@ const CreateUser = () => {
             </select>
             {roleError && <p className="text-red-500 text-sm">{roleError}</p>}
           </div>
-
+ 
           {/* Client */}
           <div className="mb-4 w-full">
             <label className="block text-sm font-bold mb-2 text-white">Client *</label>
@@ -546,7 +589,7 @@ const CreateUser = () => {
             />
             {clientError && <p className="text-red-500 text-sm mt-1">{clientError}</p>}
           </div>
-
+ 
           {/* Image Upload */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">User Profile Image</label>
@@ -566,29 +609,30 @@ const CreateUser = () => {
             </button>
           </div>
         </div>
-
+ 
         <div className="flex items-center justify-end mt-6 gap-4">
           <button
             type="button"
-            className="px-4 py-2 rounded-lg font-bold bg-yellow-300 text-black"
+            className="px-4 py-2 rounded-lg font-bold bg-[#D2DE07] text-black"
             onClick={() => navigate("/user")}
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg font-bold bg-yellow-300 text-black"
+            className="px-4 py-2 rounded-lg font-bold bg-[#D2DE07] text-black"
             onClick={handleSubmit}
           >
             Submit
           </button>
-
+ 
         </div>
-
+ 
       </form>
     </div>
   );
-
+ 
 };
-
+ 
 export default CreateUser;
+ 

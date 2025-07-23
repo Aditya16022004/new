@@ -67,7 +67,7 @@ export const NavContent = ({ bgColor, textColor, isOpen, setOpen }) => {
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
             transition={{ duration: 0.2 }}
-            className="fixed side-bar shadow-4xl p-5 z-50"
+            className="fixed side-bar shadow-4xl p-5 z-50 overflow-y-auto "
             style={{ backgroundColor: bgColor }}
           >
             <ul className="grid gap-1">

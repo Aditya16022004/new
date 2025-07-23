@@ -5,6 +5,10 @@ import {
   MdOutlineAddLocationAlt,
   MdOutlineNotListedLocation,
   MdGroups,
+  MdFlag,
+  MdMap,
+  MdLocationCity,
+  MdLocationOn,
 } from "react-icons/md";
 import { LiaFileDownloadSolid } from "react-icons/lia";
 import { IoAlertCircleSharp } from "react-icons/io5";
@@ -52,7 +56,34 @@ export const routes = [
   },
    {
     title: "System Management",
-    href: "/system-management",
     Icon: FaTools,
+    subRoutes: [
+      {
+        title: "SI",
+        href: "/system-management",
+        Icon: FaTools,
+      },
+      {
+        title: "Country",
+        href: "/master/country",
+        Icon: MdFlag,
+      },
+      {
+        title: "Region",
+        href: "/master/region",
+        Icon: MdMap,
+      },
+      {
+        title: "State",
+        href: "/master/state",
+        Icon: MdLocationCity,
+      },
+      {
+        title: "City",
+        href: "/master/city",
+        Icon: MdLocationOn,
+      },
+    ],
   },
+
 ];

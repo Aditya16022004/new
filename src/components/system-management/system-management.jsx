@@ -318,34 +318,45 @@ const SI = () => {
                     </span>
                   </td>
                   <td className="client-table-cell relative">
+                  <div className="relative inline-block">
                     <FaEllipsisV
                       className="ml-2 cursor-pointer"
-                      onClick={(e) => { e.stopPropagation(); toggleDropdown(index, e); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleDropdown(index, e);
+                      }}
                     />
+
                     {dropdownOpen === index && (
                       <div
-                        className="action-dropdown-container shadow-lg z-10"
+                        className="absolute top-1/2 left-1/2 z-10 bg-[#0B1120] text-white shadow-lg rounded-md px-4 py-2"
+                        style={{
+                          minWidth: '120px',
+                          transform: 'translate(-50%, -50%)',
+                        }}
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div
-                          className="action-dropdown-element"
-                          onClick={(e) => { e.stopPropagation(); handleEdit(si.siId, e); }}
+                          className="flex items-center justify-between cursor-pointer hover:bg-gray-700 px-2 py-1 rounded"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEdit(si.siId, e);
+                          }}
                         >
-                          Edit{" "}
-                          <FaPencilAlt
-                            className="ml-2 cursor-pointer"
-                            onClick={(e) => { e.stopPropagation(); handleEdit(si.siId, e); }}
-                          />
+                          Edit
+                          <FaPencilAlt />
                         </div>
                         <div
-                          className="action-dropdown-element"
+                          className="flex items-center justify-between cursor-pointer hover:bg-gray-700 px-2 py-1 rounded mt-1"
                           onClick={(e) => handleDelete(si, e)}
                         >
-                          Delete <FaTrash className="ml-2" />
+                          Delete
+                          <FaTrash />
                         </div>
                       </div>
                     )}
-                  </td>
+                  </div>
+                </td>
                 </tr>
               ))}
             </tbody>

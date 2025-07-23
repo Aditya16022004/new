@@ -1,17 +1,19 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Select from 'react-select';
-
+import useAuthFetch from '../hooks/useAuthFetch';
+ 
 const EditUser = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const authFetch = useAuthFetch();
   const countryCode = "+91";
-
+ 
   const [user, setUser] = useState({
     username: "",
     fname: "",
     lname: "",
-    email: "",
+    email: "",  
     contact_no: "",
     designation: "",
     org_name: "",
@@ -20,13 +22,13 @@ const EditUser = () => {
     is_active: true,
     created_by: localStorage.getItem("userId") || "system",
   });
-
+ 
   const [orgs, setOrgs] = useState([]);
   const [roles, setRoles] = useState([]);
   const [countries, setCountries] = useState([]);
   const [error, setError] = useState(null);
   const [showPopup, setShowPopup] = useState(false);
-
+ 
   // ✅ Error States
   const [fnameError, setfnameError] = useState("");
   const [lnameError, setlnameError] = useState("");
@@ -43,85 +45,74 @@ const EditUser = () => {
     label: org.org_name,
     value: org.org_id, // or use org.org_id if that's what you want to store
   }));
-
-
+ 
+ 
+ 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const apiURL = import.meta.env.VITE_API_BASE_URL;
-
-        const [orgsRes, rolesRes, countriesRes] = await Promise.all([
-          fetch(`${apiURL}/client`, {
-            headers: { Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}` },
-          }),
-          fetch(`${apiURL}/roles`, {
-            headers: { Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}` },
-          }),
-          fetch(`${apiURL}/countries`, {
-            headers: { Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}` },
-          }),
-        ]);
-
-        if (!orgsRes.ok || !rolesRes.ok || !countriesRes.ok) {
-          throw new Error("Failed to fetch dropdowns");
-        }
-
-        const [orgDataRaw, roleData, countryData] = await Promise.all([
-          orgsRes.json(),
-          rolesRes.json(),
-          countriesRes.json(),
-        ]);
-
-        const orgData = orgDataRaw.map((org) => ({
-          ...org,
-          org_id: org.clientId,
-          org_name: org.clientName,
-        }));
-
-        setOrgs(orgData);
-        setRoles(roleData);
-        setCountries(countryData);
-
-        const userRes = await fetch(`${apiURL}/users/${id}`, {
-          headers: { Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}` },
-        });
-
-        if (!userRes.ok) throw new Error("Failed to fetch user");
-        const userData = await userRes.json();
-
-        const orgMatch = orgData.find((org) => org.org_id === userData.org_id);
-        const roleMatch = roleData.find((role) => role.role_id === userData.role_id);
-        const countryMatch = countryData.find((c) => c.country_id === userData.country_id);
-
-        if (userData.contact_no && !userData.contact_no.startsWith("+91")) {
-          userData.contact_no = "+91" + userData.contact_no;
-        }
-
-        setUser({
-          ...userData,
-          org_name: userData.org_id || [],
-          role_name: roleMatch?.role_name || "",
-          country_name: countryMatch?.country_name || "",
-        });
-      } catch (err) {
-        setError(err.message);
+  const fetchData = async () => {
+    try {
+      const apiURL = import.meta.env.VITE_API_BASE_URL;
+ 
+      const [orgsRes, rolesRes, countriesRes] = await Promise.all([
+        authFetch({ url: `${apiURL}/client`, method: "GET" }),
+        authFetch({ url: `${apiURL}/roles`, method: "GET" }),
+        //authFetch({ url: `${apiURL}/countries`, method: "GET" }),
+        fetch(`${apiURL}/countries`)
+      ]);
+ 
+      const orgDataRaw = orgsRes.data;
+      const roleData = rolesRes.data;
+      //const countryData = countriesRes.data;
+      const countryData = await countriesRes.json();
+ 
+      const orgData = orgDataRaw.map((org) => ({
+        ...org,
+        org_id: org.clientId,
+        org_name: org.clientName,
+      }));
+ 
+      setOrgs(orgData);
+      setRoles(roleData);
+      setCountries(countryData);
+ 
+      const userRes = await authFetch({
+        url: `${apiURL}/users/${id}`,
+        method: "GET"
+      });
+ 
+      const userData = userRes.data;
+ 
+      if (userData.contact_no && !userData.contact_no.startsWith("+91")) {
+        userData.contact_no = "+91" + userData.contact_no;
       }
-    };
-
-    fetchData();
-  }, [id]);
-
-  // ✅ Field Validations
+ 
+      const roleMatch = roleData.find((role) => role.role_id === userData.role_id);
+      const countryMatch = countryData.find((c) => c.country_id === userData.country_id);
+ 
+      setUser({
+        ...userData,
+        org_name: userData.org_id || [],
+        role_name: roleMatch?.role_name || "",
+        country_name: countryMatch?.country_name || "",
+      });
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+ 
+  fetchData();
+}, [id]);
+ 
   const validatefname = (value) => {
     if (!value.trim()) setfnameError("First name is required");
     else setfnameError("");
   };
-
+ 
   const validatelname = (value) => {
     if (!value.trim()) setlnameError("Last name is required");
     else setlnameError("");
   };
-
+ 
   const validateEmail = (value) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!value.trim()) {
@@ -138,14 +129,27 @@ const EditUser = () => {
       setEmailSuccess("Email is valid");
     }
   };
-
+ 
+  // const validatePhone = (value) => {
+  //   const numberPart = value.replace(countryCode, "").replace(/\D/g, "");
+  //   if (!numberPart.trim()) setPhoneError("Phone is required");
+  //   else if (numberPart.length !== 10) setPhoneError("Phone must be 10 digits");
+  //   else setPhoneError("");
+  // };
+ 
   const validatePhone = (value) => {
-    const numberPart = value.replace(countryCode, "").replace(/\D/g, "");
-    if (!numberPart.trim()) setPhoneError("Phone is required");
-    else if (numberPart.length !== 10) setPhoneError("Phone must be 10 digits");
-    else setPhoneError("");
-  };
-
+  const numberPart = value.replace(countryCode, "").replace(/\D/g, "");
+  if (!numberPart.trim()) {
+    setPhoneError("Phone number is required");
+    return false;
+  } else if (numberPart.length !== 10) {
+    setPhoneError("Phone number must be 10 digits");
+    return false;
+  }
+  setPhoneError("");
+  return true;
+};
+ 
   const validateOrganization = (value) => {
     if (!value || value.length === 0) {
       setOrganizationError("Organization is required");
@@ -153,7 +157,7 @@ const EditUser = () => {
       setOrganizationError("");
     }
   };
-
+ 
   const validateRole = (value) => {
     if (!value) {
       setRoleError("Role is required");
@@ -161,7 +165,7 @@ const EditUser = () => {
       setRoleError("");
     }
   };
-
+ 
   const validateCountry = (value) => {
     if (!value) {
       setCountryError("Country is required");
@@ -169,11 +173,11 @@ const EditUser = () => {
       setCountryError("");
     }
   };
-
+ 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setUser((prev) => ({ ...prev, [name]: value }));
-
+ 
     switch (name) {
       case "fname":
         validatefname(value);
@@ -191,89 +195,163 @@ const EditUser = () => {
         break;
     }
   };
-
+ 
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
+ 
+  //   validatefname(user.fname);
+  //   validatelname(user.lname);
+  //   validateEmail(user.email);
+  //   validatePhone(user.contact_no);
+  //   validateOrganization(user.org_name);
+  //   validateRole(user.role_name);
+  //   validateCountry(user.country_name);
+ 
+  //   const requiredFields = [
+  //     { field: user.username, name: "Username" },
+  //     { field: user.fname, name: "First Name" },
+  //     { field: user.lname, name: "Last Name" },
+  //     { field: user.email, name: "Email" },
+  //     { field: user.contact_no, name: "Contact Number" },
+  //     { field: user.org_name, name: "Organization" },
+  //     { field: user.role_name, name: "Role" },
+  //     { field: user.country_name, name: "Country" },
+  //     { field: user.is_active ? "active" : "inactive", name: "Status" },
+  //   ];
+ 
+  //   const missingFields = requiredFields.filter((f) => {
+  //     if (typeof f.field === "string") {
+  //       return f.field.trim() === "";
+  //     }
+  //     return f.field === null || f.field === undefined || f.field.length === 0;
+  //   });
+ 
+  //   const hasErrors =
+  //     missingFields.length > 0 ||
+  //     fnameError || lnameError || emailError || phoneError ||
+  //     organizationError || roleError || countryError;
+ 
+  //   if (hasErrors) {
+  //     setPopupType("error");
+  //     setPopupMessage("Please fill all required fields correctly.");
+  //     setShowPopup(true);
+  //     return;
+  //   }
+ 
+  //   try {
+  //     const apiURL = import.meta.env.VITE_API_BASE_URL;
+ 
+  //     const payload = {
+  //       ...user,
+  //       contact_no: user.contact_no.startsWith(countryCode)
+  //         ? user.contact_no.replace(countryCode, "")
+  //         : user.contact_no,
+  //     };
+ 
+  //     const response = await authFetch({
+  //           url: `${apiURL}/users/${id}`,
+  //           method: "POST",
+  //           body:JSON.stringify(payload)
+  //         });
+         
+         
+ 
+  //     const result = await response.json();
+  //     if (!response.ok) throw new Error(result.error || "Failed to update user");
+ 
+  //     setPopupType("success");
+  //     setPopupMessage("User Updated Successfully");
+  //     setShowPopup(true);
+ 
+  //     setTimeout(() => {
+  //       setShowPopup(false);
+  //       navigate("/user");
+  //     }, 1500);
+  //   } catch (err) {
+  //     setPopupType("error");
+  //     setPopupMessage(err.message || "Something went wrong.");
+  //     setShowPopup(true);
+  //   }
+  // };
+ 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    validatefname(user.fname);
-    validatelname(user.lname);
-    validateEmail(user.email);
-    validatePhone(user.contact_no);
-    validateOrganization(user.org_name);
-    validateRole(user.role_name);
-    validateCountry(user.country_name);
-
-    const requiredFields = [
-      { field: user.username, name: "Username" },
-      { field: user.fname, name: "First Name" },
-      { field: user.lname, name: "Last Name" },
-      { field: user.email, name: "Email" },
-      { field: user.contact_no, name: "Contact Number" },
-      { field: user.org_name, name: "Organization" },
-      { field: user.role_name, name: "Role" },
-      { field: user.country_name, name: "Country" },
-      { field: user.is_active ? "active" : "inactive", name: "Status" },
-    ];
-
-    const missingFields = requiredFields.filter((f) => {
-      if (typeof f.field === "string") {
-        return f.field.trim() === "";
-      }
-      return f.field === null || f.field === undefined || f.field.length === 0;
+  e.preventDefault();
+ 
+  validatefname(user.fname);
+  validatelname(user.lname);
+  validateEmail(user.email);
+  validatePhone(user.contact_no);
+  validateOrganization(user.org_name);
+  validateRole(user.role_name);
+  validateCountry(user.country_name);
+ 
+  const requiredFields = [
+    { field: user.username, name: "Username" },
+    { field: user.fname, name: "First Name" },
+    { field: user.lname, name: "Last Name" },
+    { field: user.email, name: "Email" },
+    { field: user.contact_no, name: "Contact Number" },
+    { field: user.org_name, name: "Organization" },
+    { field: user.role_name, name: "Role" },
+    { field: user.country_name, name: "Country" },
+    { field: user.is_active ? "active" : "inactive", name: "Status" },
+  ];
+ 
+  const missingFields = requiredFields.filter((f) => {
+    if (typeof f.field === "string") {
+      return f.field.trim() === "";
+    }
+    return f.field === null || f.field === undefined || f.field.length === 0;
+  });
+ 
+  const hasErrors =
+    missingFields.length > 0 ||
+    fnameError || lnameError || emailError || phoneError ||
+    organizationError || roleError || countryError;
+ 
+  if (hasErrors) {
+    setPopupType("error");
+    setPopupMessage("Please fill all required fields correctly.");
+    setShowPopup(true);
+    return;
+  }
+ 
+  try {
+    const apiURL = import.meta.env.VITE_API_BASE_URL;
+ 
+    const payload = {
+      ...user,
+      contact_no: user.contact_no.startsWith(countryCode)
+        ? user.contact_no.replace(countryCode, "")
+        : user.contact_no,
+    };
+ 
+    const response = await authFetch({
+      url: `${apiURL}/users/${id}`,
+      method: "POST",
+      data: payload,  
     });
-
-    const hasErrors =
-      missingFields.length > 0 ||
-      fnameError || lnameError || emailError || phoneError ||
-      organizationError || roleError || countryError;
-
-    if (hasErrors) {
-      setPopupType("error");
-      setPopupMessage("Please fill all required fields correctly.");
-      setShowPopup(true);
-      return;
-    }
-
-    try {
-      const apiURL = import.meta.env.VITE_API_BASE_URL;
-
-      const payload = {
-        ...user,
-        contact_no: user.contact_no.startsWith(countryCode)
-          ? user.contact_no.replace(countryCode, "")
-          : user.contact_no,
-      };
-
-      const response = await fetch(`${apiURL}/users/${id}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `${localStorage.getItem("token") || sessionStorage.getItem("token")}`,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Failed to update user");
-
-      setPopupType("success");
-      setPopupMessage("User Updated Successfully");
-      setShowPopup(true);
-
-      setTimeout(() => {
-        setShowPopup(false);
-        navigate("/user");
-      }, 1500);
-    } catch (err) {
-      setPopupType("error");
-      setPopupMessage(err.message || "Something went wrong.");
-      setShowPopup(true);
-    }
-  };
-
-
+ 
+    setPopupType("success");
+    setPopupMessage("User Updated Successfully");
+    setShowPopup(true);
+ 
+    setTimeout(() => {
+      setShowPopup(false);
+      navigate("/user");
+    }, 1500);
+  } catch (err) {
+    console.error("Update error:", err);
+    setPopupType("error");
+    setPopupMessage(err?.response?.data?.error || "Something went wrong.");
+    setShowPopup(true);
+  }
+};
+ 
+ 
+ 
   if (error) return <div>{error}</div>;
-
+ 
   return (
     <div className="flex-1 overflow-y-auto pt-4 w-full px-4">
       {showPopup && (
@@ -296,7 +374,7 @@ const EditUser = () => {
           </div>
         </div>
       )}
-
+ 
       <h2 className="text-2xl font-bold text-white mb-4">Edit User</h2>
       <form onSubmit={handleSubmit} className="bg-[#0f172b] p-6 rounded-lg text-white">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -308,11 +386,11 @@ const EditUser = () => {
               value={user.username}
               readOnly
               className="w-full px-4 py-2 rounded-md border border-gray-600 bg-[#1c1c1c] text-white cursor-not-allowed"
-
+ 
             />
           </div>
-
-
+ 
+ 
           <div>
             <label className="block mb-1">First Name <span className="text-red-500">*</span></label>
             <input
@@ -324,7 +402,7 @@ const EditUser = () => {
               onBlur={(e) => validatefname(e.target.value)}
             />
             {fnameError && <p className="text-red-500 text-sm mt-1">{fnameError}</p>}
-
+ 
           </div>
           <div>
             <label className="block mb-1">Last Name <span className="text-red-500">*</span></label>
@@ -337,7 +415,7 @@ const EditUser = () => {
               onBlur={(e) => validatelname(e.target.value)}
             />
             {lnameError && <p className="text-red-500 text-sm mt-1">{lnameError}</p>}
-
+ 
           </div>
           <div>
             <label className="block mb-1">Email <span className="text-red-500">*</span></label>
@@ -353,7 +431,7 @@ const EditUser = () => {
             {!emailError && emailSuccess && (
               <p className="text-green-500 text-sm mt-1">{emailSuccess}</p>
             )}
-
+ 
           </div>
           <div>
             <label className="block mb-1">Contact Number <span className="text-red-500">*</span></label>
@@ -388,7 +466,7 @@ const EditUser = () => {
               className="w-full px-4 py-2 rounded-md border border-gray-600 bg-[#0a101f] text-white"
             />
           </div>
-
+ 
           <div>
             <label className="block mb-1">
               Organization <span className="text-red-500">*</span>
@@ -429,7 +507,7 @@ const EditUser = () => {
             />
             {organizationError && <p className="text-red-500 text-sm">{organizationError}</p>}
           </div>
-
+ 
           <div>
             <label className="block mb-1">Role <span className="text-red-500">*</span></label>
             <select
@@ -479,7 +557,7 @@ const EditUser = () => {
                 }))
               }
               className="w-full px-4 py-2 rounded-md border border-gray-600 bg-[#0a101f] text-white"
-
+ 
             >
               <option value="">Select Status</option>
               <option value="active">Active</option>
@@ -487,7 +565,7 @@ const EditUser = () => {
             </select>
             {statusError && <p className="text-red-500 text-sm mt-1">{statusError}</p>}
           </div>
-
+ 
         </div>
         {error && <p className="text-red-500 mt-4">{error}</p>}
         <div className="flex justify-end gap-2 mt-6">
@@ -509,7 +587,5 @@ const EditUser = () => {
     </div>
   );
 };
-
+ 
 export default EditUser;
-
-

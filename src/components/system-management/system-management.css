@@ -147,12 +147,13 @@
   }
   
   .action-dropdown-container {
-    position: absolute;
-    right: 0px;
-    margin-top: 18px;
-    width: 128px;
+   
     background: #0f172b;
     border-radius: 6px;
+    padding: 6px 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    min-width: 100px;
+    align-items: center;
   }
   
   .action-dropdown-element {

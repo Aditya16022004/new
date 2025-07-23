@@ -30,8 +30,17 @@ import SI from "./components/system-management/system-management";
 import SI_Details from "./components/system-management/SI_Details";
 import CreateSI from "./components/system-management/CreateSI";
 import EditSI from "./components/system-management/EditSI";
-
+import ViewLocation from "./components/client/ViewLocation";
 import LocationForm from "./components/location/CreateLocation";
+import Country from "./components/system-management/Country";
+import City from "./components/system-management/City";
+import Region from "./components/system-management/Region";
+import State from "./components/system-management/State";
+// import CreateCountry from "./components/masterManagement/createEditCountry";
+import CountryForm from "./components/system-management/createEditCountry";
+import RegionForm from "./components/system-management/createEditRegion";
+import StateForm from "./components/system-management/createEditState";
+import CityForm from "./components/system-management/createEditCity";
 
 
 export default function App() {
@@ -83,6 +92,24 @@ export default function App() {
 
           <Route path="create-location" element={<LocationForm />} />
           <Route path="edit-location/:id" element={<LocationForm />} />
+          <Route path="/location/:locationId" element={<ViewLocation />} />
+
+          <Route path="/master/country" element={<Country />} />
+          <Route path="/create-country" element={<CountryForm />} />
+          <Route path="/edit-country/:id" element={<CountryForm/>} />
+
+          
+          <Route path="/master/region" element={<Region/>} />
+          <Route path="/create-region" element={<RegionForm/>} />
+          <Route path="/edit-region/:id" element={<RegionForm/>} />
+
+          <Route path="/master/state" element={<State />} />
+          <Route path="/create-state" element={<StateForm/>} />
+          <Route path="/edit-state/:id" element={<StateForm/>} />
+
+          <Route path="/master/city" element={<City />} />
+          <Route path="/create-city" element={<CityForm/>} />
+          <Route path="/edit-city/:id" element={<CityForm/>} />
 
         </Route>
       </Routes>
