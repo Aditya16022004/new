@@ -16,7 +16,9 @@ const CreateSI = () => {
   const [siName, setSIName] = useState("");
   const [siNameError, setSINameError] = useState("");
 const authFetch = useAuthFetch();
+const [logoPreview, setLogoPreview] = useState(null);
 
+const [logoFile, setLogoFile] = useState(null);
   const [showPopup, setShowPopup] = useState(false);
   const [popupMessage, setPopupMessage] = useState("");
   const [popupType, setPopupType] = useState("success"); // or 'error'
@@ -140,7 +142,7 @@ const [customCityError, setCustomCityError] = useState("");
     if (!value.trim()) {
       setCityError("City is required");
       return false;
-    } else {
+    } else { 
       setCityError("");
       return true;
     }
@@ -184,7 +186,10 @@ const handleSubmit = async (e) => {
     isValid = false;
   }
 
-  if (!selectedState) {
+  if (states.length === 0) {
+    setStateError("No states available for selected country.");
+    isValid = false;
+  }else if (!selectedState) {
     setStateError("Please select a state");
     isValid = false;
   }
@@ -192,14 +197,17 @@ if(!siName){
   setSINameError("SI name cannot be blank.");
   isValid = false;
 }
-  if (!city) {
-    setCityError("Please select a city");
-    isValid = false;
-  } else if (city === "other" && !customCity.trim()) {
-    setCustomCityError("Please enter a new city name");
-    isValid = false;
-  }
-
+if (!city) {
+  setCityError("Please select a city");
+  isValid = false;
+} else if (city === "other" && !customCity.trim()) {
+  setCustomCityError("Please enter a new city name");
+  isValid = false;
+}
+if (cities.length === 0) {
+  setCityError("No cities available for selected state.");
+  isValid = false;
+}
   if (!isValid) return;
 
   // Proceed with form submission logic
@@ -271,25 +279,35 @@ if (isOtherCity) {
     city_id: finalCityId,
   };
 
+
+
+  const formData = new FormData();
+  if (logoFile) {
+    formData.append("logo", logoFile);
+  } // Assuming you want to upload a file here
+  formData.append("si_name", siData.si_name);
+  formData.append("is_active", siData.is_active);
+  formData.append("city_id", siData.city_id);
+  console.log("Form Data:", formData);
+  console.log("Logo File Selected:", logoFile);
+
   try {
     const apiURL = import.meta.env.VITE_API_BASE_URL;
     const res = await authFetch({
       url: `${apiURL}/si`,
       method: "POST",
-      data:siData
+      data:formData,
+    
     });
 
 
     if (res.status === 200 || res.status === 201) {
       setShowPopup(true);
-      setPopupMessage(res.data.message || res.data.error);
-
-      if (res.data.message) {
-        setPopupType("success");
-      } else {
-        setPopupType("error");
-      }
-
+      
+      const siNameFromResponse = res.data.si_name || siName;
+      setPopupMessage(`SI "${siNameFromResponse}" created successfully.`);
+      setPopupType("success");
+    
       setTimeout(() => {
         navigate("/system-management", { state: { siCreated: true } });
       }, 3000);
@@ -348,15 +366,38 @@ if (isOtherCity) {
               id="si-logo"
               name="siLogo"
               className="hidden"
+              onChange={(e) => {
+                const file = e.target.files[0];
+                setLogoFile(file);
+            
+                if (file) {
+                  const previewURL = URL.createObjectURL(file);
+                  setLogoPreview(previewURL);
+                } else {
+                  setLogoPreview(null);
+                }
+              }}
             />
+            
             <button
               type="button"
               onClick={handleFileInputClick}
               className="h-[150px] w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent border rounded shadow flex flex-col items-center justify-center"
-            >
-              <FontAwesomeIcon icon={faUpload} size="2x" />
-              <span className="mt-2">Upload Logo</span>
+            > {logoPreview ? (
+              <img src={logoPreview} alt="SI Logo Preview" className="h-full w-full object-contain" />
+            ) : (
+              <>
+                <FontAwesomeIcon icon={faUpload} size="2x" />
+                <span className="mt-2">Upload Logo</span>
+              </>
+            )}
             </button>
+            {/* Show selected file name */}
+{logoFile && (
+  <p className="mt-2 text-green-400 text-sm">
+    Selected File: {logoFile.name}
+  </p>
+)}
           </div>
         </div>
 
@@ -398,9 +439,12 @@ if (isOtherCity) {
       const val = e.target.value;
      
       setSelectedCountry(e.target.value)
+        // setIsOtherCity(val === "other");
+        validateCountry(val);
+        setStateError(""); //  clear previous state error
+        setCityError("");  //  clear previous city error
     
-      // setIsOtherCity(val === "other");
-      validateCountry(val);
+   
     }}
 
     className="border rounded w-full px-4 py-2 bg-[#0a101f] text-white"
@@ -429,6 +473,7 @@ if (isOtherCity) {
       
         // setIsOtherCity(val === "other");
         validateState(val);
+        setCityError("");
       }}
       className="border rounded w-full px-4 py-2 bg-[#0a101f] text-white"
     >

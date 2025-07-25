@@ -22,6 +22,7 @@ const EditSI = () => {
   const [originalSI, setOriginalSI] = useState(null);
   const [countries, setCountries] = useState([]);
   const [errors, setErrors] = useState({});
+  const [logoFile, setLogoFile] = useState(null);
   // Popup state
   const [popup, setPopup] = useState({ message: "", type: "" });
   const [showPopup, setShowPopup] = useState(false);
@@ -317,13 +318,28 @@ const EditSI = () => {
       state_id: si.state_id,
       city_id: si.city_id,
     };
+
+    const  formData= new FormData();
+    if (logoFile) {
+      formData.append("logo", logoFile);
+    } 
+    formData.append("si_name",si.siName);
+    formData.append("is_active", si.status === "Active" || si.is_active === true);
+   // formData.append("logo", si.logoUrl);
+    formData.append("country_id", si.country_id);
+    formData.append("state_id", si.state_id);
+    formData.append("city_id", si.city_id);
+
     console.log("Payload sent for update:", payload);
     try {
       const apiURL = import.meta.env.VITE_API_BASE_URL;
     const res = await authFetch({
       url: `${apiURL}/si/${siId}`,
       method: "PUT",
-      data: payload
+      data: formData,
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
     });
  
     if (res.status !== 200) {
@@ -387,7 +403,12 @@ const EditSI = () => {
               name="logo_url"
               className="hidden"
               // value={client.logo_url}
-              onChange={handleFileInputChange}
+             
+              onChange={(e) => {
+                handleFileInputChange(e);
+                const file = e.target.files[0];
+                setLogoFile(file);}
+              }
             />
  
             <div
@@ -481,7 +502,12 @@ const EditSI = () => {
     id="country"
     name="country_id"
     value={si.country_id}
-    onChange={handleInputChange}
+    onChange={(e) => {
+      handleInputChange(e);
+      setStateError(""); // clear state error when changing country
+      setCityError("");
+      setSi((prev) => ({ ...prev, state_id: "", city_id: "" }));
+    }}
 // className="shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent"
 className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline"
  >
@@ -518,17 +544,27 @@ className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full
                               id="state"
                               name="state_id"
                               value={si.state_id}
-                              onChange={handleInputChange}
-
+                              onChange={(e) => {
+                                handleInputChange(e);
+                                setCityError("");       // clear any previous errors
+                                setSi((prev) => ({ ...prev, city_id: "" }));  // reset city_id
+                              }}
                               className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline"
                             
                             >
                               <option value="">Select State</option>
-                              {states.map((c) => (
-                                <option key={c.state_id} value={String(c.state_id)}>
-                                  {c.state_name}
-                                </option>
-                              ))}
+                              {states.length > 0 ? (
+    states.map((c) => (
+      <option key={c.state_id} value={String(c.state_id)}>
+        {c.state_name}
+      </option>
+    ))
+  ) : (
+    <option disabled value="">
+      No states available for selected country
+    </option>
+  )}
+
                             </select>
                           )}
 
@@ -559,16 +595,25 @@ className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full
                               id="city"
                               name="city_id"
                               value={si.city_id}
-                              onChange={handleInputChange}
+                              onChange={(e) => {
+                                handleInputChange(e);
+                                setCityError("");
+                              }}
                               // className="shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent"
                               className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline"
                            >
                               <option value="">Select City</option>
-                              {cities.map((c) => (
-                                <option key={c.city_id} value={String(c.city_id)}>
-                                  {c.city_name}
-                                </option>
-                              ))}
+                              {cities.length > 0 ? (
+    cities.map((c) => (
+      <option key={c.city_id} value={String(c.city_id)}>
+        {c.city_name}
+      </option>
+    ))
+  ) : (
+    <option disabled value="">
+      No cities available for selected state
+    </option>
+  )}
                             </select>
                             
                           )}

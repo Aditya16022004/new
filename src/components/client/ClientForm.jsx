@@ -1,4 +1,4 @@
-import { faChevronDown, faUpload } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faChevronDown, faUpload } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -585,7 +585,9 @@ const ClientForm = () => {
             >
               ×
             </span>
-            <div className="bg-green-500 w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6"></div>
+            <div className="bg-green-500 w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6">
+              <FontAwesomeIcon icon={faCheck} />
+            </div>
             <h2 className="text-2xl font-semibold mb-2">{popupMessage}</h2>
             <p className="text-base text-slate-400">
               {popupMessage.includes("successfully") ? "Redirecting..." : ""}

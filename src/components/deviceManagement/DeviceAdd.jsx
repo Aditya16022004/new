@@ -342,7 +342,7 @@ const DeviceAdd = () => {
           </div>
 
           {/* Status */}
-          <div className="mb-4">
+          {/* <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Status
               <span className="text-red-500"> *</span>
             </label>
@@ -358,7 +358,7 @@ const DeviceAdd = () => {
               <option value="true">Active</option>
               <option value="false">Inactive</option>
             </select>
-          </div>
+          </div> */}
 
           {/* Location Id */}
           <div className="mb-4">

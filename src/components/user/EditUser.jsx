@@ -130,15 +130,10 @@ const EditUser = () => {
     }
   };
  
-  // const validatePhone = (value) => {
-  //   const numberPart = value.replace(countryCode, "").replace(/\D/g, "");
-  //   if (!numberPart.trim()) setPhoneError("Phone is required");
-  //   else if (numberPart.length !== 10) setPhoneError("Phone must be 10 digits");
-  //   else setPhoneError("");
-  // };
  
-  const validatePhone = (value) => {
+const validatePhone = async (value) => {
   const numberPart = value.replace(countryCode, "").replace(/\D/g, "");
+ 
   if (!numberPart.trim()) {
     setPhoneError("Phone number is required");
     return false;
@@ -146,9 +141,34 @@ const EditUser = () => {
     setPhoneError("Phone number must be 10 digits");
     return false;
   }
-  setPhoneError("");
-  return true;
+ 
+  const fullPhone = `${countryCode}${numberPart}`;
+ 
+  try {
+    const apiURL = import.meta.env.VITE_API_BASE_URL;
+    const response = await authFetch({
+      url: `${apiURL}/users`,
+      method: "GET",
+    });
+ 
+    const existingUser = response.data.find(
+      (u) => u.contact_no === fullPhone && u.user_id !== id
+    );
+ 
+    if (existingUser) {
+      setPhoneError("Phone number already exists");
+      return false;
+    }
+ 
+    setPhoneError("");
+    return true;
+  } catch (error) {
+    console.error("Phone validation error:", error);
+    setPhoneError("Unable to validate phone number");
+    return false;
+  }
 };
+ 
  
   const validateOrganization = (value) => {
     if (!value || value.length === 0) {
@@ -196,83 +216,6 @@ const EditUser = () => {
     }
   };
  
-  // const handleSubmit = async (e) => {
-  //   e.preventDefault();
- 
-  //   validatefname(user.fname);
-  //   validatelname(user.lname);
-  //   validateEmail(user.email);
-  //   validatePhone(user.contact_no);
-  //   validateOrganization(user.org_name);
-  //   validateRole(user.role_name);
-  //   validateCountry(user.country_name);
- 
-  //   const requiredFields = [
-  //     { field: user.username, name: "Username" },
-  //     { field: user.fname, name: "First Name" },
-  //     { field: user.lname, name: "Last Name" },
-  //     { field: user.email, name: "Email" },
-  //     { field: user.contact_no, name: "Contact Number" },
-  //     { field: user.org_name, name: "Organization" },
-  //     { field: user.role_name, name: "Role" },
-  //     { field: user.country_name, name: "Country" },
-  //     { field: user.is_active ? "active" : "inactive", name: "Status" },
-  //   ];
- 
-  //   const missingFields = requiredFields.filter((f) => {
-  //     if (typeof f.field === "string") {
-  //       return f.field.trim() === "";
-  //     }
-  //     return f.field === null || f.field === undefined || f.field.length === 0;
-  //   });
- 
-  //   const hasErrors =
-  //     missingFields.length > 0 ||
-  //     fnameError || lnameError || emailError || phoneError ||
-  //     organizationError || roleError || countryError;
- 
-  //   if (hasErrors) {
-  //     setPopupType("error");
-  //     setPopupMessage("Please fill all required fields correctly.");
-  //     setShowPopup(true);
-  //     return;
-  //   }
- 
-  //   try {
-  //     const apiURL = import.meta.env.VITE_API_BASE_URL;
- 
-  //     const payload = {
-  //       ...user,
-  //       contact_no: user.contact_no.startsWith(countryCode)
-  //         ? user.contact_no.replace(countryCode, "")
-  //         : user.contact_no,
-  //     };
- 
-  //     const response = await authFetch({
-  //           url: `${apiURL}/users/${id}`,
-  //           method: "POST",
-  //           body:JSON.stringify(payload)
-  //         });
-         
-         
- 
-  //     const result = await response.json();
-  //     if (!response.ok) throw new Error(result.error || "Failed to update user");
- 
-  //     setPopupType("success");
-  //     setPopupMessage("User Updated Successfully");
-  //     setShowPopup(true);
- 
-  //     setTimeout(() => {
-  //       setShowPopup(false);
-  //       navigate("/user");
-  //     }, 1500);
-  //   } catch (err) {
-  //     setPopupType("error");
-  //     setPopupMessage(err.message || "Something went wrong.");
-  //     setShowPopup(true);
-  //   }
-  // };
  
   const handleSubmit = async (e) => {
   e.preventDefault();
@@ -320,17 +263,15 @@ const EditUser = () => {
     const apiURL = import.meta.env.VITE_API_BASE_URL;
  
     const payload = {
-      ...user,
-      contact_no: user.contact_no.startsWith(countryCode)
-        ? user.contact_no.replace(countryCode, "")
-        : user.contact_no,
-    };
- 
+        ...user,
+        contact_no: `${countryCode}${user.contact_no.replace(/\D/g, "").slice(-10)}`
+      };
     const response = await authFetch({
       url: `${apiURL}/users/${id}`,
       method: "POST",
       data: payload,  
     });
+   
  
     setPopupType("success");
     setPopupMessage("User Updated Successfully");

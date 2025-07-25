@@ -2,16 +2,16 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUpload } from "@fortawesome/free-solid-svg-icons";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react"; // or use FontAwesome if preferred
 import Select from "react-select";
-import useAuthFetch from "../hooks/useAuthFetch";
-
+ import useAuthFetch from '../hooks/useAuthFetch';
+ 
 const CreateUser = () => {
   const navigate = useNavigate();
-  const authFetch = useAuthFetch();
+    const authFetch = useAuthFetch();
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
+ 
   const [username, setUsername] = useState("");
   const [fname, setFname] = useState("");
   const [lname, setLname] = useState("");
@@ -25,14 +25,15 @@ const CreateUser = () => {
   const [role, setRole] = useState("");
   const [client, setClient] = useState([]);
   const [profileImage, setProfileImage] = useState(null);
-
+ 
+ 
   const [countries, setCountries] = useState([]);
   const [roles, setRoles] = useState([]);
   const [clients, setClients] = useState([]);
-
+ 
   const [usernameError, setUsernameError] = useState("");
   const [fnameError, setfnameError] = useState("");
-  const [lnameError, setlnameError] = useState("");
+  const [lnameError, setLnameError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [emailSuccess, setEmailSuccess] = useState("");
   const [newPasswordError, setNewPasswordError] = useState("");
@@ -44,51 +45,25 @@ const CreateUser = () => {
   const [roleError, setRoleError] = useState("");
   const [clientError, setClientError] = useState("");
   const [showPopup, setShowPopup] = useState(false);
-
   const clientOptions = clients.map((c) => ({
     value: c.clientId,
     label: c.clientName,
   }));
-
-  // Check username exists via API
-  const checkUsernameExists = async (value) => {
-    if (!value.trim()) return false;
-    try {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL;
-      const res = await authFetch({
-        url: `${apiUrl}/check-username?username=${encodeURIComponent(value)}`,
-        method: "GET",
-      });
-
-      if (res.data.exists) {
-        setUsernameError("Username already exists");
-        return true;
-      } else {
-        setUsernameError("");
-        return false;
-      }
-    } catch (err) {
-      console.error("Error checking username:", err);
-      return false;
-    }
-  };
-
-  // VALIDATIONS
+ 
   const validateUsername = (value) => {
     if (!value.trim()) setUsernameError("Username is required");
     else setUsernameError("");
   };
-
+ 
   const validatefname = (value) => {
     if (!value.trim()) setfnameError("First name is required");
     else setfnameError("");
   };
-
+ 
   const validatelname = (value) => {
-    if (!value.trim()) setlnameError("Last name is required");
-    else setlnameError("");
+    if (!value.trim()) setLnameError("Last name is required");
+    else setLnameError("");
   };
-
   const validateClient = (value) => {
     if (!value || value.length === 0) {
       setClientError("Please select at least one client.");
@@ -96,17 +71,14 @@ const CreateUser = () => {
       setClientError("");
     }
   };
-
   const validateRole = (value) => {
     if (!value.trim()) setRoleError("Role is required");
     else setRoleError("");
   };
-
   const validateDesignation = (value) => {
     if (!value.trim()) setDesignationError("Designation is required");
     else setDesignationError("");
   };
-
   const validateEmail = (value) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!value.trim()) {
@@ -123,7 +95,7 @@ const CreateUser = () => {
       setEmailSuccess("Email is valid");
     }
   };
-
+ 
   const validateNewPassword = (value) => {
     if (!value.trim()) {
       setNewPasswordError("New password is required");
@@ -134,28 +106,22 @@ const CreateUser = () => {
     } else {
       const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/;
       if (!strongPasswordRegex.test(value)) {
-        setNewPasswordError(
-          "Password must include uppercase, lowercase, number & special character"
-        );
+        setNewPasswordError("Password must include uppercase, lowercase, number & special character");
         setPasswordSuccess("");
       } else {
         setNewPasswordError("");
         setPasswordSuccess("✓ Strong Password");
       }
     }
-
-    const confirmPasswordValue = document
-      .getElementById("confirmPassword")
-      ?.value.trim();
+ 
+    const confirmPasswordValue = document.getElementById("confirmPassword")?.value.trim();
     if (confirmPasswordValue) {
       validateConfirmPassword(confirmPasswordValue);
     }
   };
-
+ 
   const validateConfirmPassword = (value) => {
-    const newPasswordValue = document
-      .getElementById("newPassword")
-      ?.value.trim();
+    const newPasswordValue = document.getElementById("newPassword")?.value.trim();
     if (!value.trim()) {
       setConfirmPasswordError("Confirm password is required");
     } else if (value !== newPasswordValue) {
@@ -164,36 +130,100 @@ const CreateUser = () => {
       setConfirmPasswordError("");
     }
   };
-
+ 
   const validateCountry = (value) => {
     if (!value.trim()) setCountryError("Country is required");
     else setCountryError("");
   };
-
+ 
   const validatePhone = (value) => {
     const numberPart = value.replace(countryCode, "").replace(/\D/g, "");
     if (!numberPart.trim()) setPhoneError("Phone is required");
     else if (numberPart.length !== 10) setPhoneError("Phone must be 10 digits");
     else setPhoneError("");
   };
-
-  // Fetch dropdown data
+ 
+  const checkPhoneExists = async (value) => {
+    if (!value.trim()) return false;
+    try {
+      const apiUrl = import.meta.env.VITE_API_BASE_URL;
+      const response = await authFetch({ url: `${apiUrl}/users`, method: "GET" });
+      const data = response.data;
+      const exists = data.some((user) => user.contact_no === value);
+      if (exists) {
+        setPhoneError("Phone number already exists");
+      } else {
+        // Only clear error if there's no validation error
+        const numberPart = value.replace(countryCode, "").replace(/\D/g, "");
+        if (numberPart.trim() && numberPart.length === 10) {
+          setPhoneError("");
+        }
+      }
+      return exists;
+    } catch (err) {
+      console.error("Error checking phone:", err);
+      return false;
+    }
+  };
+ 
+  // const checkUsernameExists = async (value) => {
+  //   if (!value.trim()) return;
+  //   try {
+  //     const apiUrl = import.meta.env.VITE_API_BASE_URL;
+  //     const response = await authFetch({url:`${apiUrl}/users`,method:"GET"});
+  //     const data = await response.json();
+  //     const exists = data.some((user) => user.username === value);
+  //     if (exists) {
+  //       setUsernameError("Username already exists");
+  //     }
+  //   } catch (err) {
+  //     console.error("Error checking username:", err);
+  //   }
+  // };
+ 
+const checkUsernameExists = async (value) => {
+  if (!value.trim()) {
+    setUsernameError("Username is required");
+    return false;
+  }
+ 
+  try {
+    const apiUrl = import.meta.env.VITE_API_BASE_URL;
+    const response = await authFetch({ url: `${apiUrl}/users`, method: "GET" });
+    const data = response.data;
+    const exists = data.some((user) => user.username === value);
+ 
+    if (exists) {
+      setUsernameError("Username already exists");
+    } else {
+      setUsernameError("");
+    }
+ 
+    return exists;
+  } catch (err) {
+    console.error("Error checking username:", err);
+    return false;
+  }
+};
+ 
+ 
+ 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const apiUrl = import.meta.env.VITE_API_BASE_URL;
         const [orgRes, rolesRes, countriesRes] = await Promise.all([
-          authFetch({ url: `${apiUrl}/client`, method: "GET" }),
-          authFetch({ url: `${apiUrl}/roles`, method: "GET" }),
-          fetch(`${apiUrl}/countries`),
+          authFetch({url:`${apiUrl}/client`, method:"GET"}),
+          authFetch({url:`${apiUrl}/roles`,method:"GET"}),
+          fetch(`${apiUrl}/countries`)
         ]);
-
+ 
         const [orgData, roleData, countryData] = await Promise.all([
           orgRes.data,
           rolesRes.data,
-          countriesRes.json(),
+          countriesRes.json()
         ]);
-
+ 
         setClients(orgData);
         setRoles(roleData);
         setCountries(countryData);
@@ -203,18 +233,16 @@ const CreateUser = () => {
     };
     fetchData();
   }, []);
-
-  const handleFileInputClick = () =>
-    document.getElementById("user-image").click();
+ 
+  const handleFileInputClick = () => document.getElementById("user-image").click();
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     setProfileImage(file);
   };
-
+ 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    // Validate all fields
+ 
     validateUsername(username);
     validatefname(fname);
     validatelname(lname);
@@ -223,44 +251,26 @@ const CreateUser = () => {
     validateConfirmPassword(confirmPassword);
     validateCountry(selectedCountry);
     validatePhone(phone);
+    if (phone.trim()) {
+      await checkPhoneExists(phone);
+    }
     validateRole(role);
     validateClient(client);
     validateDesignation(designation);
-
-    // Check username availability
-    const usernameExists = await checkUsernameExists(username);
-    if (usernameExists) return; // Stop form submission if duplicate username
-
+ 
     if (
-      usernameError ||
-      fnameError ||
-      lnameError ||
-      emailError ||
-      newPasswordError ||
-      confirmPasswordError ||
-      countryError ||
-      phoneError ||
-      designationError ||
-      roleError ||
-      clientError
-    )
-      return;
-
+      usernameError || fnameError || lnameError || emailError || newPasswordError ||
+      confirmPasswordError || countryError || phoneError || designationError || roleError || clientError
+    ) return;
+ 
     if (
-      !username ||
-      !fname ||
-      !lname ||
-      !email ||
-      !newPassword ||
-      !confirmPassword ||
-      !selectedCountry ||
-      !phone ||
-      !role ||
-      !client ||
-      !designation
-    )
+      !username || !fname || !lname || !email || !newPassword || !confirmPassword ||
+      !selectedCountry || !phone || !role || !client || !designation
+    ) {
+      // alert("All fields marked * are required");
       return;
-
+    }
+ 
     const payload = {
       username,
       fname,
@@ -274,7 +284,7 @@ const CreateUser = () => {
       designation,
       is_active: true,
     };
-
+ 
     try {
       const apiUrl = import.meta.env.VITE_API_BASE_URL;
       const res = await authFetch({
@@ -282,24 +292,24 @@ const CreateUser = () => {
         method: "POST",
         data: payload,
       });
-
-      if (res.status >= 200 && res.status < 300) {
+ 
+      const result = res.data;
+ 
+      if (res.status === 200 || res.status === 201) {
         setShowPopup(true);
-        setTimeout(() => navigate("/user"), 2000);
+        setTimeout(() => {
+          navigate("/user");
+        }, 2000);
       } else {
-        const errorMessage = res.data?.error || "Error creating user";
-        if (errorMessage.includes("Username already exists")) {
-          setUsernameError(errorMessage); // show under username field
-        } else {
-          alert(errorMessage);
-        }
+        alert(result.error || "Error creating user");
       }
     } catch (err) {
       console.error("Submit error:", err);
-      alert(err?.data?.error || err?.message || "Something went wrong");
+      alert(err?.response?.data?.error || "Something went wrong");
     }
+ 
   };
-
+   
   return (
     <div className="flex flex-col items-start justify-start pt-4 pl-1 2xl:gap-2 2xl:pt-6">
       {/* Popup */}
@@ -315,12 +325,8 @@ const CreateUser = () => {
             <div className="bg-green-500 w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6">
               ✅
             </div>
-            <h2 className="text-2xl font-semibold mb-2">
-              User Created Successfully
-            </h2>
-            <p className="text-base text-slate-400">
-              Redirecting to user list...
-            </p>
+            <h2 className="text-2xl font-semibold mb-2">User Created Successfully</h2>
+            <p className="text-base text-slate-400">Redirecting to user list...</p>
           </div>
         </div>
       )}
@@ -328,25 +334,51 @@ const CreateUser = () => {
       <div className="font-bold text-2xl pb-2 pl-5 2xl:text-3xl select-none">
         <h1>Create User</h1>
       </div>
-
+ 
       <form className="w-full p-5" onSubmit={handleSubmit}>
+        {/* Image Upload Section */}
+        <div className="mb-6">
+          <div className="w-full md:w-1/3">
+            <label className="block text-sm font-bold mb-2">User Profile Image</label>
+            <input
+              type="file"
+              id="user-image"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+            <button
+              type="button"
+              onClick={handleFileInputClick}
+              className="h-[150px] w-full border rounded shadow flex flex-col justify-center items-center"
+            >
+              <FontAwesomeIcon icon={faUpload} size="2x" />
+              <span className="mt-2">Upload Image</span>
+            </button>
+          </div>
+        </div>
+ 
+        {/* All other fields in 3-column grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Username */}
+ 
+                    {/* Username */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Username *</label>
             <input
               type="text"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              onBlur={() => checkUsernameExists(username)}
-              placeholder="Username"
+              onChange={(e) => {
+                setUsername(e.target.value);
+                if (e.target.value.trim()) setUsernameError("");
+              }}
+              onBlur={(e) => {
+                validateUsername(e.target.value);
+                checkUsernameExists(e.target.value);
+              }}
               className="bg-transparent shadow border rounded w-full py-2 px-3"
             />
-            {usernameError && (
-              <p style={{ color: "red" }}>{usernameError}</p>
-            )}
+            {usernameError && <p className="text-red-500 text-sm">{usernameError}</p>}
           </div>
-          
+ 
           {/* First Name */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">First Name *</label>
@@ -371,13 +403,15 @@ const CreateUser = () => {
               value={lname}
               onChange={(e) => {
                 setLname(e.target.value);
-                if (e.target.value.trim()) setlnameError("");
+                if (e.target.value.trim()) setLnameError("");
               }}
               onBlur={(e) => validatelname(e.target.value)}
               className="bg-transparent shadow border rounded w-full py-2 px-3"
             />
             {lnameError && <p className="text-red-500 text-sm">{lnameError}</p>}
           </div>
+ 
+ 
  
           {/* Email */}
           <div className="mb-4">
@@ -511,7 +545,12 @@ const CreateUser = () => {
                 }
                 if (digits.trim()) setPhoneError("");
               }}
-              onBlur={(e) => validatePhone(e.target.value)}
+              onBlur={(e) => {
+                validatePhone(e.target.value);
+                if (e.target.value.trim()) {
+                  checkPhoneExists(e.target.value);
+                }
+              }}
               className="bg-transparent shadow border rounded w-full py-2 px-3"
             />
             {phoneError && <p className="text-red-500 text-sm">{phoneError}</p>}
@@ -590,37 +629,19 @@ const CreateUser = () => {
             {clientError && <p className="text-red-500 text-sm mt-1">{clientError}</p>}
           </div>
  
-          {/* Image Upload */}
-          <div className="mb-4">
-            <label className="block text-sm font-bold mb-2">User Profile Image</label>
-            <input
-              type="file"
-              id="user-image"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-            <button
-              type="button"
-              onClick={handleFileInputClick}
-              className="h-[150px] w-full border rounded shadow flex flex-col justify-center items-center"
-            >
-              <FontAwesomeIcon icon={faUpload} size="2x" />
-              <span className="mt-2">Upload Image</span>
-            </button>
-          </div>
         </div>
  
         <div className="flex items-center justify-end mt-6 gap-4">
           <button
             type="button"
-            className="px-4 py-2 rounded-lg font-bold bg-[#D2DE07] text-black"
+            className="px-4 py-2 rounded-lg font-bold bg-yellow-300 text-black"
             onClick={() => navigate("/user")}
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg font-bold bg-[#D2DE07] text-black"
+            className="px-4 py-2 rounded-lg font-bold bg-yellow-300 text-black"
             onClick={handleSubmit}
           >
             Submit
