@@ -1,34 +1,34 @@
+import axios from "axios";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
 import "react-tabs/style/react-tabs.css";
 import "../../assets/styles/common.css";
 import Dashboard from "../dashboard/Dashboard";
-import useAuthFetch from '../hooks/useAuthFetch';
-
 import "./client.css";
+import LocationTableComponent from "./LocationTableComponent";
 
 const ClientDetails = () => {
   const { clientId } = useParams();
   const [tabIndex, setTabIndex] = useState(0);
   const [clientData, setClient] = useState(null);
-  const authFetch = useAuthFetch();
+  const [locations, setLocations] = useState([]);
 
+  
+  // ✅ Fetch client details
   useEffect(() => {
     const fetchClientDetails = async () => {
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const response = await authFetch({
-          url: `${apiURL}/client/${clientId}`,
-          method: 'GET',
+        // ✅ Correct endpoint for client details
+        const response = await axios.get(`${apiURL}/client/${clientId}`, {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization":
+              localStorage.getItem("token") || sessionStorage.getItem("token"),
+          },
         });
-        //const response = await axios.get(`${apiURL}/client/${clientId}`,{
-        //   headers: {
-        //     "Content-Type": "application/json",
-        //     "Authorization": `${localStorage.getItem("token")||sessionStorage.getItem("token")}`,  // ✅ Add token only here
-        //   },
-        // });
-        
+
         console.log("Client details fetched:", response.data);
         setClient(response.data);
       } catch (error) {
@@ -36,7 +36,30 @@ const ClientDetails = () => {
       }
     };
 
-    fetchClientDetails();
+    if (clientId) fetchClientDetails();
+  }, [clientId]);
+
+  // ✅ Fetch client locations
+  useEffect(() => {
+    const fetchClientLocations = async () => {
+      try {
+        const apiURL = import.meta.env.VITE_API_BASE_URL;
+        const response = await axios.get(`${apiURL}/${clientId}/locations`, {
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization":
+              localStorage.getItem("token") || sessionStorage.getItem("token"),
+          },
+        });
+
+        console.log("Locations fetched:", response.data);
+        setLocations(response.data);
+      } catch (error) {
+        console.error("Error fetching client locations:", error);
+      }
+    };
+
+    if (clientId) fetchClientLocations();
   }, [clientId]);
 
   if (!clientData) {
@@ -48,6 +71,8 @@ const ClientDetails = () => {
       <div className="page-header select-none">
         <h1>Client Details</h1>
       </div>
+
+      {/* ✅ Client Card */}
       <div className="client-card">
         <div className="item-container">
           <div className="card-item">
@@ -65,27 +90,35 @@ const ClientDetails = () => {
           </div>
           <div className="card-item hidden-1">
             <span>Contact Person</span>
-            <span className="font-bold pt-2">{clientData.contact_person_name || "N/A"}</span>
+            <span className="font-bold pt-2">
+              {clientData.contact_person_name || "N/A"}
+            </span>
             <div className="divider-line"></div>
           </div>
           <div className="card-item hidden-1">
             <span>Contact Number</span>
-            <span className="font-bold pt-2">{clientData.contact_person_mobile || "N/A"}</span>
+            <span className="font-bold pt-2">
+              {clientData.contact_person_mobile || "N/A"}
+            </span>
             <div className="divider-line"></div>
           </div>
           <div className="card-item hidden">
             <span>Created Date</span>
-            <span className="font-bold pt-2">{new Date(clientData.created_at).toLocaleDateString()}</span>
+            <span className="font-bold pt-2">
+              {new Date(clientData.created_at).toLocaleDateString()}
+            </span>
             <div className="divider-line"></div>
           </div>
           <div className="card-item">
             <span>Status</span>
-            <span className="font-bold pt-2">{clientData.is_active ? "Active" : "Inactive"}</span>
+            <span className="font-bold pt-2">
+              {clientData.is_active ? "Active" : "Inactive"}
+            </span>
           </div>
         </div>
       </div>
 
-      Tabs Section
+      {/* ✅ Tabs Section */}
       <div className="w-full mt-4">
         <Tabs selectedIndex={tabIndex} onSelect={(index) => setTabIndex(index)}>
           <TabList>
@@ -97,10 +130,12 @@ const ClientDetails = () => {
           <TabPanel>
             <Dashboard />
           </TabPanel>
+
           <TabPanel>
-            <h2>Location Content</h2>
-            <p>Details about the client's locations go here.</p>
+            {/* ✅ Pass the locations state here */}
+            <LocationTableComponent locations={locations} />
           </TabPanel>
+
           <TabPanel>
             <h2>User Content</h2>
             <p>Details about the client's users go here.</p>

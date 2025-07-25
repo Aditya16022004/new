@@ -111,6 +111,9 @@ export default function App() {
           <Route path="/create-city" element={<CityForm/>} />
           <Route path="/edit-city/:id" element={<CityForm/>} />
 
+             <Route path="create-location" element={<LocationForm />} />
+                    <Route path="edit-location/:id" element={<LocationForm />} />
+
         </Route>
       </Routes>
       <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} />

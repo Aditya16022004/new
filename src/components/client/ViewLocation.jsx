@@ -4,15 +4,91 @@ import axios from "axios";
 import { Tab, Tabs, TabList, TabPanel } from "react-tabs";
 import "react-tabs/style/react-tabs.css";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, BarChart, Bar } from 'recharts';
-import { ChevronDown } from 'lucide-react';
-import useAuthFetch from '../hooks/useAuthFetch';
-
-
+import { ChevronDown, Snowflake, Zap, Monitor, Shield, Plus } from 'lucide-react';
+ 
 const ViewLocation = () => {
     const { locationId } = useParams();
     const [locationData, setLocationData] = useState(null);
     const [tabIndex, setTabIndex] = useState(0);
-    const authFetch = useAuthFetch();
+    const [devices, setDevices] = useState([
+        {
+            id: 1,
+            name: 'Split AC',
+            deviceId: 'AC001',
+            power: '125 kWH',
+            status: 'ON',
+            compressor: 'Running',
+            cooling: '22°C',
+            mode:'Automatic',
+            icon: Snowflake,
+            color: 'bg-blue-500',
+            type: 'ac'
+        },
+        {
+            id: 2,
+            name: 'Cassette AC',
+            deviceId: 'AC002',
+            power: '98 kWH',
+            status: 'ON',
+            compressor: 'Running',
+            cooling: '24°C',
+            mode:'Automatic',
+            icon: Snowflake,
+            color: 'bg-blue-500',
+            type: 'ac'
+        },
+        {
+            id: 3,
+            name: 'Signage',
+            deviceId: 'SG001',
+            power: '45 kWH',
+            status: 'OFF',
+            onTime: '10:00 AM',
+            offTime: '10:30 AM',
+            mode:'Automatic',
+            icon: Monitor,
+            color: 'bg-purple-500',
+            type: 'signage'
+        },
+        {
+            id: 4,
+            name: 'UPS',
+            deviceId: 'UPS001',
+            power: '200 kWH',
+            status: 'ON',
+            compressor: 'Running',
+            cooling: '24°C',
+            mode:'Automatic',
+            icon: Shield,
+            color: 'bg-purple-600',
+            type: 'ups'
+        },
+        {
+            id: 5,
+            name: 'Light',
+            deviceId: 'LT001',
+            power: '25 kWH',
+            status: 'ON',
+            compressor: 'Running',
+            cooling: '24°C',
+            icon: Zap,
+            color: 'bg-purple-400',
+            type: 'light'
+        },
+        {
+            id: 6,
+            name: 'Camera',
+            deviceId: 'CAM001',
+            power: '15 kWH',
+            status: 'ON',
+            compressor: 'Running',
+            cooling: '24°C',
+            icon: Monitor,
+            color: 'bg-green-500',
+            type: 'camera'
+        }
+    ]);
+ 
     // Sample data for charts
     const powerConsumptionData = [
         { month: 'Jan', value: 45 },
@@ -28,7 +104,7 @@ const ViewLocation = () => {
         { month: 'Nov', value: 69 },
         { month: 'Dec', value: 52 }
     ];
-
+ 
     const energySavedData = [
         { month: 'Jan', value: 30 },
         { month: 'Feb', value: 25 },
@@ -38,7 +114,7 @@ const ViewLocation = () => {
         { month: 'Jun', value: 40 },
         { month: 'Jul', value: 38 }
     ];
-
+ 
     const carbonFootprintData = [
         { time: '00:00', value: 220 },
         { time: '04:00', value: 180 },
@@ -48,7 +124,7 @@ const ViewLocation = () => {
         { time: '20:00', value: 100 },
         { time: '24:00', value: 180 }
     ];
-
+ 
     const hourlyUsageData = [
         { hour: '6AM', ac: 30, lights: 20, water: 15, others: 10 },
         { hour: '12PM', ac: 45, lights: 25, water: 20, others: 15 },
@@ -56,32 +132,38 @@ const ViewLocation = () => {
         { hour: '12AM', ac: 25, lights: 15, water: 10, others: 8 }
     ];
 
+    const toggleDevice = (deviceId) => {
+        setDevices(devices.map(device => 
+            device.id === deviceId 
+                ? { ...device, status: device.status === 'ON' ? 'OFF' : 'ON' }
+                : device
+        ));
+    };
+ 
     useEffect(() => {
         const fetchLocationDetails = async () => {
-
-
             try {
                 const apiURL = import.meta.env.VITE_API_BASE_URL;
                 // ✅ new API path that matches backend route
-                const response = await authFetch({
-                    url: `{apiURL}/location-details/${locationId}`,
-                    method: "GET",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization:
-                            localStorage.getItem("token") || sessionStorage.getItem("token"),
-                    },
-                },
+                const response = await axios.get(
+                    `${apiURL}/location-details/${locationId}`,
+                    {
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization:
+                                localStorage.getItem("token") || sessionStorage.getItem("token"),
+                        },
+                    }
                 );
                 setLocationData(response.data);
             } catch (err) {
                 console.error("Error fetching location details:", err);
             }
         };
-
+ 
         if (locationId) fetchLocationDetails();
     }, [locationId]);
-
+ 
     if (!locationData) {
         return (
             <div className="p-6 text-white">
@@ -89,28 +171,16 @@ const ViewLocation = () => {
             </div>
         );
     }
-
+ 
     return (
         <div className="p-6 text-white bg-[#0f172b] min-h-screen">
             {/* Header Breadcrumb */}
             <div className="text-sm text-gray-400 mb-4">
                 Location List / Location Details / {locationData.loc_name}
             </div>
-
+ 
             {/* Location Details Card */}
             <div className="bg-[#121f3d] rounded-lg p-4 flex flex-wrap items-center gap-6">
-                {/* <div className="flex items-center gap-4">
-                    <img
-                        src={locationData.logo_url || "https://via.placeholder.com/80"}
-                        alt="Location"
-                        className="w-16 h-16 rounded-md object-cover"
-                    />
-                    <div>
-                        <h2 className="text-xl font-bold">{locationData.loc_name}</h2>
-                        <p className="text-gray-400 text-sm">Location Details</p>
-                    </div>
-                </div> */}
-
                 {/* Location Info Grid */}
                 <div className="flex-1 grid grid-cols-2 md:grid-cols-8 gap-8 text-sm justify-between align-center">
                     <div>
@@ -151,9 +221,8 @@ const ViewLocation = () => {
                         <p className="font-semibold">{locationData.created_at}</p>
                     </div>
                 </div>
-
             </div>
-
+ 
             {/* Tabs */}
             <div className="mt-6">
                 <Tabs selectedIndex={tabIndex} onSelect={(index) => setTabIndex(index)}>
@@ -177,7 +246,7 @@ const ViewLocation = () => {
                             Site Survey
                         </Tab> */}
                     </TabList>
-
+ 
                     {/* Dashboard Tab */}
                     <TabPanel>
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -203,7 +272,7 @@ const ViewLocation = () => {
                                             <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                                             <XAxis dataKey="month" stroke="#9CA3AF" />
                                             <YAxis stroke="#9CA3AF" />
-                                            <Bar dataKey="value" fill="#3B82F6" radius={[4, 4, 0, 0]} />
+                                            <Bar dataKey="value" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
                                         </BarChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -212,7 +281,7 @@ const ViewLocation = () => {
                                     <span>Electricity Consumed: 67.15kw</span>
                                 </div>
                             </div>
-
+ 
                             {/* Device Alerts */}
                             <div className="bg-[#121f3d] rounded-lg p-6">
                                 <h3 className="text-lg font-semibold mb-6">Device Alerts</h3>
@@ -240,7 +309,7 @@ const ViewLocation = () => {
                                     </div>
                                 </div>
                             </div>
-
+ 
                             {/* Energy Saved */}
                             <div className="bg-[#121f3d] rounded-lg p-6">
                                 <h3 className="text-lg font-semibold mb-6">Energy Saved</h3>
@@ -269,7 +338,7 @@ const ViewLocation = () => {
                                     </div>
                                 </div>
                             </div>
-
+ 
                             {/* Hourly Usage */}
                             <div className="bg-[#121f3d] rounded-lg p-6">
                                 <h3 className="text-lg font-semibold mb-6">Hourly Usage</h3>
@@ -305,7 +374,7 @@ const ViewLocation = () => {
                                     </div>
                                 </div>
                             </div>
-
+ 
                             {/* Carbon Footprint */}
                             <div className="bg-[#121f3d] rounded-lg p-6">
                                 <div className="flex items-center justify-between mb-6">
@@ -340,15 +409,119 @@ const ViewLocation = () => {
                             </div>
                         </div>
                     </TabPanel>
-
-                    {/* Other Tabs */}
+ 
+                    {/* AI IoT Tab */}
                     <TabPanel>
-                        <div className="p-6 bg-[#121f3d] rounded-lg mt-6">
-                            <h3 className="text-lg font-semibold">AI IoT</h3>
-                            <p className="text-gray-400 mt-2">Details about AI IoT...</p>
+                        <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-9">
+                            {devices.map((device) => {
+                                const IconComponent = device.icon;
+                                return (
+                                    <div key={device.id} className="bg-[#121f3d] rounded-xl p-8 relative min-h-[330px]">
+                                        {/* Status Toggle */}
+                                        <div className="absolute top-4 right-4">
+                                            <div className="flex items-center gap-2">
+                                                <span className={`text-xs font-medium ${device.status === 'ON' ? 'text-green-400' : 'text-gray-400'}`}>
+                                                    {device.status}
+                                                </span>
+                                                <button
+                                                    onClick={() => toggleDevice(device.id)}
+                                                    className={`relative w-12 h-6 rounded-full transition-colors duration-200 ${
+                                                        device.status === 'ON' ? 'bg-green-500' : 'bg-gray-600'
+                                                    }`}
+                                                >
+                                                    <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full transition-transform duration-200 ${
+                                                        device.status === 'ON' ? 'translate-x-6' : 'translate-x-0.5'
+                                                    }`} />
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {/* Card Content with Logo Left, Content Right */}
+                                        <br/>
+                                        <div className="flex gap-4 h-full">
+                                            {/* Device Icon - Left Side */}
+                                            <div className="flex-shrink-0">
+                                                <div className={`w-16 h-16 ${device.color} rounded-full flex items-center justify-center`}>
+                                                    <IconComponent className="w-8 h-8 text-white" />
+                                                </div>
+                                            </div>
+
+                                            {/* Device Info - Right Side */}
+                                            <div className="flex-1 space-y-3">
+                                                
+                                                <div>
+                                                    <h3 className="text-lg font-semibold mb-1">{device.name}</h3>
+                                                    
+                                                </div>
+                                                <br/>
+                                                <div className="space-y-2 text-sm">
+                                                    <div className="flex justify-between">
+                                                        <span className="text-gray-400">Device ID:</span>
+                                                        <span className="text-white font-medium">{device.deviceId}</span>
+                                                    </div>
+                                                    
+                                                    <div className="flex justify-between">
+                                                        <span className="text-gray-400">Status:</span>
+                                                        <span className={`font-medium ${device.status === 'ON' ? 'text-green-400' : 'text-red-400'}`}>
+                                                            {device.status}
+                                                        </span>
+                                                    </div>
+                                                    
+                                                    {device.compressor && (
+                                                        <div className="flex justify-between">
+                                                            <span className="text-gray-400">Compressor:</span>
+                                                            <span className="text-green-400 font-medium">{device.compressor}</span>
+                                                        </div>
+                                                    )}
+                                                    
+                                                    {device.cooling && (
+                                                        <div className="flex justify-between">
+                                                            <span className="text-gray-400">Cooling:</span>
+                                                            <span className="text-blue-400 font-medium">{device.cooling}</span>
+                                                        </div>
+                                                    )}
+                                                    {device.onTime && (
+                                                        <div className="flex justify-between">
+                                                            <span className="text-gray-400">On Time:</span>
+                                                            <span className="text-blue-400 font-medium">{device.onTime}</span>
+                                                        </div>
+                                                    )}
+                                                    {device.offTime && (
+                                                        <div className="flex justify-between">
+                                                            <span className="text-gray-400">Off Time:</span>
+                                                            <span className="text-blue-400 font-medium">{device.offTime}</span>
+                                                        </div>
+                                                    )}
+
+                                                     {device.mode && (
+                                                        <div className="flex justify-between">
+                                                            <span className="text-gray-400">Mode:</span>
+                                                            <span className="text-blue-400 font-medium">{device.mode}</span>
+                                                        </div>
+                                                    )}
+                                                    
+                                                    <div className="flex justify-between">
+                                                        <span className="text-gray-400">Power:</span>
+                                                        <span className="text-yellow-400 font-medium">{device.power}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+
+                            {/* Add Device Card */}
+                            <div className="bg-[#121f3d] rounded-xl p-6 flex flex-col items-center justify-center min-h-[180px] border-2 border-dashed border-gray-600 hover:border-gray-500 transition-colors cursor-pointer">
+                                <div className="w-16 h-16 bg-gray-700 rounded-full flex items-center justify-center mb-4">
+                                    <Plus className="w-8 h-8 text-gray-400" />
+                                </div>
+                                <p className="text-gray-400 font-medium">Add Device</p>
+                            </div>
                         </div>
                     </TabPanel>
-
+ 
+                    {/* Other Tabs */}
                     <TabPanel>
                         <div className="p-6 bg-[#121f3d] rounded-lg mt-6">
                             <h3 className="text-lg font-semibold">AI Surveillance</h3>
@@ -357,14 +530,14 @@ const ViewLocation = () => {
                             </p>
                         </div>
                     </TabPanel>
-
+ 
                     <TabPanel>
                         <div className="p-6 bg-[#121f3d] rounded-lg mt-6">
                             <h3 className="text-lg font-semibold">Water Management</h3>
                             <p className="text-gray-400 mt-2">Details about Water Management...</p>
                         </div>
                     </TabPanel>
-
+ 
                     <TabPanel>
                         <div className="p-6 bg-[#121f3d] rounded-lg mt-6">
                             <h3 className="text-lg font-semibold">Smart DG Monitoring</h3>
@@ -373,7 +546,7 @@ const ViewLocation = () => {
                             </p>
                         </div>
                     </TabPanel>
-
+ 
                     <TabPanel>
                         <div className="p-6 bg-[#121f3d] rounded-lg mt-6">
                             <h3 className="text-lg font-semibold">Site Survey</h3>
@@ -385,5 +558,5 @@ const ViewLocation = () => {
         </div>
     );
 };
-
+ 
 export default ViewLocation;

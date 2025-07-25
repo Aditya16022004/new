@@ -2,22 +2,22 @@ import { faChevronDown, faUpload } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
- import useAuthFetch from "../hooks/useAuthFetch";
+import useAuthFetch from "../hooks/useAuthFetch";
 
- 
+
 const EditSI = () => {
   const { siId } = useParams();
   const navigate = useNavigate();
- 
+
   const [si, setSi] = useState({
     siName: "",
-  status: "Inactive",
-  logoUrl: "",
-  country_id: "", // only if used
+    status: "Inactive",
+    logoUrl: "",
+    country_id: "", // only if used
   });
 
-  
- const authFetch = useAuthFetch();
+
+  const authFetch = useAuthFetch();
   const [logoPreview, setLogoPreview] = useState(null);
   const [originalSI, setOriginalSI] = useState(null);
   const [countries, setCountries] = useState([]);
@@ -28,7 +28,7 @@ const EditSI = () => {
   const [showPopup, setShowPopup] = useState(false);
   const [popupMessage, setPopupMessage] = useState("");
   const [states, setStates] = useState([]);
-  const [cities,setCities] = useState([]);
+  const [cities, setCities] = useState([]);
   const [stateError, setStateError] = useState("");
   const [customCityError, setCustomCityError] = useState("");
   const [cityError, setCityError] = useState("");
@@ -42,24 +42,24 @@ const EditSI = () => {
           method: "GET"
         });
         const data = res.data;
-   
+
         // Map the API response to your local state format
         const mappedSI = {
           siName: data.siName || data.si_name,
           status: data.status === true || data.status === "Active" ? "Active" : "Inactive",
           logoUrl: data.logoUrl || data.logo_url,
           country_id: data.country_id,
-          state_id: String(data.state_id), 
-          city_id: String(data.city_id) 
+          state_id: String(data.state_id),
+          city_id: String(data.city_id)
         };
-   
+
         setSi(mappedSI);
         setOriginalSI(mappedSI);
       } catch (error) {
         console.error("Error fetching si:", error);
       }
     };
-   
+
     // Fetch list of countries from backend
     const fetchCountries = async () => {
       try {
@@ -72,7 +72,7 @@ const EditSI = () => {
         console.error("Error fetching countries:", error);
       }
     };
- 
+
     fetchSI();
     fetchCountries();
   }, [siId]);
@@ -89,16 +89,16 @@ const EditSI = () => {
             method: "GET"
           });
 
-          
-         
+
+
           const data = res.data;
           setStates(data);
-  
+
           // Only reset if state_id is not in SI
           if (!si.state_id) {
             setSi((prev) => ({ ...prev, state_id: "", city_id: "" }));
           }
-  
+
           setCities([]); // Clear city list
         } catch (error) {
           console.error("Error fetching states:", error);
@@ -107,7 +107,7 @@ const EditSI = () => {
       fetchStates();
     }
   }, [si.country_id]);
-  
+
   useEffect(() => {
     if (si.state_id) {
       const fetchCities = async () => {
@@ -119,11 +119,11 @@ const EditSI = () => {
             url: `${apiURL}/cities/by-state/${si.state_id}`,
             method: "GET"
           });
-          
-          
+
+
           const data = await res.data;
           setCities(data);
-  
+
           // Only reset city_id if not already present
           if (!si.city_id) {
             setSi((prev) => ({ ...prev, city_id: "" }));
@@ -135,8 +135,8 @@ const EditSI = () => {
       fetchCities();
     }
   }, [si.state_id]);
-  
- 
+
+
   // Auto-hide popup after 3 seconds
   useEffect(() => {
     if (popup.message) {
@@ -146,30 +146,30 @@ const EditSI = () => {
       return () => clearTimeout(timer);
     }
   }, [popup.message]);
- 
+
   // Compare if any field changed
   const isSIChanged = () => {
     if (!originalSI) return false;
- 
+
     const keysToCheck = [
       "siName",
-     
+
       "status",
       "logoUrl",
-     
+
       "country_id",
     ];
- 
+
     return keysToCheck.some(
       (key) =>
         (si[key] ?? "").toString().trim() !==
         (originalSI[key] ?? "").toString().trim()
     );
   };
- 
 
 
-  
+
+
   const validateCity = (value) => {
     if (!value.trim()) {
       setCityError("City is required");
@@ -181,17 +181,17 @@ const EditSI = () => {
   };
   const handleInputChange = async (e) => {
     const { name, value } = e.target;
- 
+
     // Update local state
     setSi((prevSI) => ({
       ...prevSI,
       [name === "si_name" ? "siName" : name]: value,
     }));
- 
+
     // Only validate SI name on blur/change
     if (name === "si_name") {
       if (value.trim() === "") return;
- 
+
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
         const res = await authFetch({
@@ -199,7 +199,7 @@ const EditSI = () => {
           method: "GET"
         });
         const data = res.data;
- 
+
         if (data.exists) {
           setErrors((prev) => ({
             ...prev,
@@ -212,15 +212,15 @@ const EditSI = () => {
 
 
 
-      
 
-       
+
+
       } catch (err) {
         console.error("Error checking si name:", err);
       }
     }
   };
- 
+
   const handleFileInputChange = (e) => {
     // setClient({
     //   ...client,
@@ -231,7 +231,7 @@ const EditSI = () => {
       // Create preview URL for the selected file
       const previewUrl = URL.createObjectURL(file);
       setLogoPreview(previewUrl);
- 
+
       // Save the file object to client state (for upload)
       setSi((prevSI) => ({
         ...prevSI,
@@ -239,14 +239,14 @@ const EditSI = () => {
       }));
     }
   };
- 
+
   const handleFileInputClick = () => {
     document.getElementById("si-logo").click();
   };
- 
+
   const handleSubmit = async (e) => {
     e.preventDefault();
- 
+
     // Check for unchanged data
     const isChanged = Object.keys(si).some(
       (key) => si[key] !== originalSI[key]
@@ -258,7 +258,7 @@ const EditSI = () => {
       setShowPopup(true);
       return;
     }
- 
+
     if (errors.si_name) {
       setPopup({
         message: "Please fix validation errors before submitting.",
@@ -266,66 +266,66 @@ const EditSI = () => {
       });
       return;
     }
-    let isValid = true; 
+    let isValid = true;
     setStateError("");
-  setCityError("");
-  setCustomCityError("");
-  console.log("SI Values on Submit:", si);
-  if (!si.country_id) {
-    setCountryError("Please select a country");
-    isValid = false;
-  }
+    setCityError("");
+    setCustomCityError("");
+    console.log("SI Values on Submit:", si);
+    if (!si.country_id) {
+      setCountryError("Please select a country");
+      isValid = false;
+    }
 
-  if (!states.length) {
-    setStateError("No states exist for the selected country");
-    isValid = false;
-  } else if (!si.state_id) {
-    setStateError("Please select a state");
-    isValid = false;
-  }
-
-
-  if (!cities.length) {
-    setCityError("No cities exist for the selected state");
-    isValid = false;
-  } else if (!si.city_id) {
-    setCityError("Please select a city");
-    isValid = false;
-  } else if (city === "other" && !customCity.trim()) {
-    setCustomCityError("Please enter a new city name");
-    isValid = false;
-  }
-  if (!isValid) {
-    setPopup({
-      message: "Please fill all required fields.",
-      type: "error",
-    });
-    return;
-  }
+    if (!states.length) {
+      setStateError("No states exist for the selected country");
+      isValid = false;
+    } else if (!si.state_id) {
+      setStateError("Please select a state");
+      isValid = false;
+    }
 
 
+    if (!cities.length) {
+      setCityError("No cities exist for the selected state");
+      isValid = false;
+    } else if (!si.city_id) {
+      setCityError("Please select a city");
+      isValid = false;
+    } else if (city === "other" && !customCity.trim()) {
+      setCustomCityError("Please enter a new city name");
+      isValid = false;
+    }
+    if (!isValid) {
+      setPopup({
+        message: "Please fill all required fields.",
+        type: "error",
+      });
+      return;
+    }
 
 
 
- 
+
+
+
     const payload = {
       si_name: si.siName,
       is_active: si.status === "Active" || si.is_active === true,
       logo_url: si.logoUrl,
-     
-     
+
+
       country_id: si.country_id,
       state_id: si.state_id,
       city_id: si.city_id,
     };
 
-    const  formData= new FormData();
+    const formData = new FormData();
     if (logoFile) {
       formData.append("logo", logoFile);
-    } 
-    formData.append("si_name",si.siName);
+    }
+    formData.append("si_name", si.siName);
     formData.append("is_active", si.status === "Active" || si.is_active === true);
-   // formData.append("logo", si.logoUrl);
+    // formData.append("logo", si.logoUrl);
     formData.append("country_id", si.country_id);
     formData.append("state_id", si.state_id);
     formData.append("city_id", si.city_id);
@@ -333,20 +333,20 @@ const EditSI = () => {
     console.log("Payload sent for update:", payload);
     try {
       const apiURL = import.meta.env.VITE_API_BASE_URL;
-    const res = await authFetch({
-      url: `${apiURL}/si/${siId}`,
-      method: "PUT",
-      data: formData,
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
- 
-    if (res.status !== 200) {
-      throw new Error(res.data?.message || "Update failed");
-    }
+      const res = await authFetch({
+        url: `${apiURL}/si/${siId}`,
+        method: "PUT",
+        data: formData,
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
+      if (res.status !== 200) {
+        throw new Error(res.data?.message || "Update failed");
+      }
       //setPopup({ message: "Client updated successfully!", type: "success" });
- 
+
       // alert("Client updated successfully!");
       //navigate("/client");
       setPopupMessage("SI updated successfully!");
@@ -359,13 +359,13 @@ const EditSI = () => {
       setPopup({ message: err.message, type: "error" });
     }
   };
- 
+
   return (
     <div className="flex flex-col items-start justify-start pt-4 pl-1 2xl:gap-2 2xl:pt-6">
       <div className="font-bold text-2xl pb-2 pl-5 2xl:text-3xl select-none">
         <h1>Edit SI</h1>
       </div>
- 
+
       {/* Popup Toast */}
       {popup.message && (
         <div
@@ -376,7 +376,7 @@ const EditSI = () => {
               : "bg-gray-600"
             } flex items-center space-x-4`}
         >
- 
+
           <span>{popup.message}</span>
           <button
             className="font-bold ml-4"
@@ -403,14 +403,15 @@ const EditSI = () => {
               name="logo_url"
               className="hidden"
               // value={client.logo_url}
-             
+
               onChange={(e) => {
                 handleFileInputChange(e);
                 const file = e.target.files[0];
-                setLogoFile(file);}
+                setLogoFile(file);
+              }
               }
             />
- 
+
             <div
               className="relative w-full h-[180px] border border-gray-400 rounded flex items-center justify-center cursor-pointer group overflow-hidden"
               onClick={handleFileInputClick}
@@ -435,7 +436,7 @@ const EditSI = () => {
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
- 
+
           <div className="mb-4">
             <label
               className="block text-gray-700 text-sm font-bold mb-2"
@@ -457,7 +458,7 @@ const EditSI = () => {
               <p className="text-red-500 text-sm mt-1">{errors.si_name}</p>
             )}
           </div>
-       
+
           <div className="mb-4">
             <label
               className="block text-gray-700 text-sm font-bold mb-2"
@@ -472,7 +473,7 @@ const EditSI = () => {
                 value={si.status}
                 onChange={handleInputChange}
                 className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline"
-                // className="shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent"
+              // className="shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent"
               >
                 <option>Active</option>
                 <option>Inactive</option>
@@ -486,8 +487,8 @@ const EditSI = () => {
             </div>
           </div>
           {/* Line 2 */}
-         
-       
+
+
           <div className="mb-4">
             <label
               className="block text-gray-700 text-sm font-bold mb-2"
@@ -495,30 +496,30 @@ const EditSI = () => {
             >
               Country
             </label>
- 
+
             <div className="relative">
-            {countries.length > 0 && (
-  <select
-    id="country"
-    name="country_id"
-    value={si.country_id}
-    onChange={(e) => {
-      handleInputChange(e);
-      setStateError(""); // clear state error when changing country
-      setCityError("");
-      setSi((prev) => ({ ...prev, state_id: "", city_id: "" }));
-    }}
-// className="shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent"
-className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline"
- >
-    <option value="">Select Country</option>
-    {countries.map((c) => (
-      <option key={c.country_id} value={String(c.country_id)}>
-        {c.country_name}
-      </option>
-    ))}
-  </select>
-)}
+              {countries.length > 0 && (
+                <select
+                  id="country"
+                  name="country_id"
+                  value={si.country_id}
+                  onChange={(e) => {
+                    handleInputChange(e);
+                    setStateError(""); // clear state error when changing country
+                    setCityError("");
+                    setSi((prev) => ({ ...prev, state_id: "", city_id: "" }));
+                  }}
+                  // className="shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent"
+                  className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline"
+                >
+                  <option value="">Select Country</option>
+                  {countries.map((c) => (
+                    <option key={c.country_id} value={String(c.country_id)}>
+                      {c.country_name}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
                 <FontAwesomeIcon
@@ -537,36 +538,36 @@ className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full
             >
               State
             </label>
- 
-            <div className="relative">
-            {states.length > 0 && (
-                            <select
-                              id="state"
-                              name="state_id"
-                              value={si.state_id}
-                              onChange={(e) => {
-                                handleInputChange(e);
-                                setCityError("");       // clear any previous errors
-                                setSi((prev) => ({ ...prev, city_id: "" }));  // reset city_id
-                              }}
-                              className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline"
-                            
-                            >
-                              <option value="">Select State</option>
-                              {states.length > 0 ? (
-    states.map((c) => (
-      <option key={c.state_id} value={String(c.state_id)}>
-        {c.state_name}
-      </option>
-    ))
-  ) : (
-    <option disabled value="">
-      No states available for selected country
-    </option>
-  )}
 
-                            </select>
-                          )}
+            <div className="relative">
+
+              <select
+                id="state"
+                name="state_id"
+                value={si.state_id}
+                onChange={(e) => {
+                  handleInputChange(e);
+                  setCityError("");       // clear any previous errors
+                  setSi((prev) => ({ ...prev, city_id: "" }));  // reset city_id
+                }}
+                className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline"
+
+              >
+                <option value="">Select State</option>
+                {states.length > 0 ? (
+                  states.map((c) => (
+                    <option key={c.state_id} value={String(c.state_id)}>
+                      {c.state_name}
+                    </option>
+                  ))
+                ) : (
+                  <option disabled value="">
+                    No states available for selected country
+                  </option>
+                )}
+
+              </select>
+
 
               <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
                 <FontAwesomeIcon
@@ -574,7 +575,7 @@ className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full
                   className="text-gray-700"
                 />
               </div>
-              
+
               {stateError && <p className="text-red-500 text-xs mt-1">{stateError}</p>}
 
             </div>
@@ -588,35 +589,34 @@ className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full
             >
               City
             </label>
- 
+
             <div className="relative">
-            {cities.length > 0 && (
-                            <select
-                              id="city"
-                              name="city_id"
-                              value={si.city_id}
-                              onChange={(e) => {
-                                handleInputChange(e);
-                                setCityError("");
-                              }}
-                              // className="shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent"
-                              className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline"
-                           >
-                              <option value="">Select City</option>
-                              {cities.length > 0 ? (
-    cities.map((c) => (
-      <option key={c.city_id} value={String(c.city_id)}>
-        {c.city_name}
-      </option>
-    ))
-  ) : (
-    <option disabled value="">
-      No cities available for selected state
-    </option>
-  )}
-                            </select>
-                            
-                          )}
+
+              <select
+                id="city"
+                name="city_id"
+                value={si.city_id}
+                onChange={(e) => {
+                  handleInputChange(e);
+                  setCityError("");
+                }}
+                // className="shadow appearance-none border rounded w-full py-2 px-3 text-white-700 leading-tight focus:outline-none focus:shadow-outline bg-transparent"
+                className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full py-2 px-3  leading-tight focus:outline-none focus:shadow-outline"
+              >
+                <option value="">Select City</option>
+                {cities.length > 0 ? (
+                  cities.map((c) => (
+                    <option key={c.city_id} value={String(c.city_id)}>
+                      {c.city_name}
+                    </option>
+                  ))
+                ) : (
+                  <option disabled value="">
+                    No cities available for selected state
+                  </option>
+                )}
+              </select>
+
 
               <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
                 <FontAwesomeIcon
@@ -627,13 +627,13 @@ className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full
               {cityError && <p className="text-red-500 text-xs mt-1">{cityError}</p>}
             </div>
           </div>
-         
-     
-         
- 
+
+
+
+
           {/* Line 3 */}
-         
-         
+
+
           {/* <div className="mb-4">
             <label
               className="block text-gray-700 text-sm font-bold mb-2"
@@ -713,6 +713,5 @@ className=" bg-[#0a101f] text-white shadow appearance-none border rounded w-full
     </div>
   );
 };
- 
-export default EditSI   ;
- 
+
+export default EditSI;

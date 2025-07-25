@@ -7,44 +7,132 @@ import { TfiControlSkipBackward, TfiControlSkipForward } from "react-icons/tfi";
 import { useNavigate } from "react-router-dom";
 import SuccessPopup from "../system-management/successPopUP";
 import "./device.css";
-import DeviceEdit from "./DeviceEdit";
- 
+
 const DeviceList = () => {
   const [devices, setDevices] = useState([]);
   const [dropdownOpen, setDropdownOpen] = useState(null);
   const navigate = useNavigate();
- 
-  // Search and Filter State Management
-  const [searchQuery, setSearchQuery] = useState(""); // Search query state for device search
-  const [selectedOption, setSelectedOption] = useState(""); // Filter by status state
-  const [isOpen, setIsOpen] = useState(false); // Filter dropdown open/close state
- 
-  // Pagination State
+
+  // Search & Filter
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedOption, setSelectedOption] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
- 
+
+  // Delete modal & popup
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedDevice, setSelectedDevice] = useState(null);
   const [showDeleteSuccessPopup, setShowDeleteSuccessPopup] = useState(false);
- 
-  // Filter options for device status
+
+  // Tabs
+  const [activeTab, setActiveTab] = useState("iatm");
+
+  // filter dropdown options
   const options = [
     { value: "", label: "All" },
     { value: "active", label: "Active" },
     { value: "inactive", label: "Inactive" },
   ];
- 
+
+  // Dropdown ref
+  const dropdownRef = useRef(null);
+
+  // Fetch devices from API based on tab
+  // Fetch devices for each tab from its own endpoint
+  // fetchDevices will handle iATM from API and Piazza/Izion as static
+  const fetchDevices = async (tab = "iatm") => {
+    try {
+      if (tab === "iatm") {
+        const apiURL = import.meta.env.VITE_API_BASE_URL;
+        const res = await axios.get(`${apiURL}/deviceManagement`, {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization:
+              localStorage.getItem("token") || sessionStorage.getItem("token"),
+          },
+        });
+        setDevices(res.data);
+      } else if (tab === "bigio") {
+        // Static data for Piazza
+        setDevices([
+          {
+            device_name: "bigio Device 1",
+            device_id: "PZ001",
+            loc_id: 101,
+            serial_no: "PZ-SN-01",
+            sim_no: "PZ-SIM-01",
+            no_of_batteries: 2,
+            total_battery_vol: 12,
+            is_active: true,
+          },
+          {
+            device_name: "bigio Device 2",
+            device_id: "PZ002",
+            loc_id: 102,
+            serial_no: "PZ-SN-02",
+            sim_no: "PZ-SIM-02",
+            no_of_batteries: 4,
+            total_battery_vol: 24,
+            is_active: false,
+          },
+        ]);
+      } else if (tab === "izion") {
+        // Static data for Izion
+        setDevices([
+          {
+            device_name: "Izion Device A",
+            device_id: "IZ100",
+            loc_id: 201,
+            serial_no: "IZ-SN-A",
+            sim_no: "IZ-SIM-A",
+            no_of_batteries: 3,
+            total_battery_vol: 18,
+            is_active: true,
+          },
+          {
+            device_name: "Izion Device B",
+            device_id: "IZ200",
+            loc_id: 202,
+            serial_no: "IZ-SN-B",
+            sim_no: "IZ-SIM-B",
+            no_of_batteries: 6,
+            total_battery_vol: 36,
+            is_active: true,
+          },
+        ]);
+      }
+    } catch (err) {
+      console.error("Error fetching devices:", err);
+    }
+  };
+
+  // On initial load, fetch iATM
+  useEffect(() => {
+    fetchDevices("iatm");
+  }, []);
+
+  const toggleDropdown = (rowKey, e) => {
+    e.stopPropagation();
+    setDropdownOpen(dropdownOpen === rowKey ? null : rowKey);
+  };
+
+  const handleEdit = (dev_id, e) => {
+    e.stopPropagation();
+    navigate(`/device-edit/${dev_id}`);
+  };
+
   const handleDeleteClick = (dev_id, e) => {
     e.stopPropagation();
-    console.log("Selected Device ID:", dev_id); // Debug
     setSelectedDevice(dev_id);
     setDeleteModalOpen(true);
   };
- 
+
   const confirmDeleteDevice = async () => {
     try {
-      const apiURL = import.meta.env.VITE_API_BASE_URL; // e.g. http://localhost:5000
- 
+      const apiURL = import.meta.env.VITE_API_BASE_URL;
       const response = await fetch(
         `${apiURL}/deviceManagement2/${selectedDevice}`,
         {
@@ -55,17 +143,12 @@ const DeviceList = () => {
           },
         }
       );
-      console.log("Selected device for deletion:", selectedDevice);
       const result = await response.json();
       if (!response.ok)
         throw new Error(result.error || "Failed to delete device");
- 
-      console.log("Delete response:", result.message);
+
       setShowDeleteSuccessPopup(true);
- 
-      // Update devices state without page reload
-      const updatedDevices = devices.filter((d) => d.dev_id !== selectedDevice);
-      setDevices(updatedDevices);
+      setDevices((prev) => prev.filter((d) => d.dev_id !== selectedDevice));
     } catch (err) {
       console.error("Delete failed:", err.message);
       alert("An error occurred: " + err.message);
@@ -74,121 +157,101 @@ const DeviceList = () => {
       setSelectedDevice(null);
     }
   };
- 
-  // Ref to detect outside clicks
-  const dropdownRef = useRef(null);
- 
-  useEffect(() => {
-    const fetchDevices = async () => {
-      try {
-        const apiURL = import.meta.env.VITE_API_BASE_URL;
-        const res = await axios.get(`${apiURL}/deviceManagement`, {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization:
-              localStorage.getItem("token") || sessionStorage.getItem("token"),
-          },
-        });
-        setDevices(res.data);
-      } catch (err) {
-        console.error("Error fetching devices:", err);
-      }
-    };
-    fetchDevices();
-  }, []);
- 
-  const toggleDropdown = (rowKey, e) => {
-    e.stopPropagation();
-    setDropdownOpen(dropdownOpen === rowKey ? null : rowKey);
-  };
- 
-const handleEdit = (dev_id, e) => {
-  e.stopPropagation(); // prevent row click events
-  console.log("Edit clicked for device:", dev_id);
-  navigate(`/device-edit/${dev_id}`); // 👈 navigate to edit page
-};
- 
-  const handleDelete = (dev_id, e) => {
-    e.stopPropagation();
-    console.log("Delete clicked for device:", dev_id);
-  };
- 
-  // Handle filter dropdown selection
+
+  // filter handling
   const handleSelect = (option) => {
     setSelectedOption(option.value);
     setIsOpen(false);
-    setCurrentPage(1); // Reset to first page when filter changes
+    setCurrentPage(1);
   };
- 
-  // Reset filters function
+
   const resetFilters = () => {
     setSelectedOption("");
     setSearchQuery("");
     setIsOpen(false);
-    setCurrentPage(1); // Reset to first page when filters reset
+    setCurrentPage(1);
   };
- 
-  // Filter devices based on search query and selected status
-  const filteredDevices = Array.isArray(devices)
-    ? devices.filter((device) => {
-        const query = searchQuery.toLowerCase();
-        // Search only by device name and device ID
-        const matchesSearch =
-          device.device_name?.toLowerCase().includes(query) ||
-          device.device_id?.toLowerCase().includes(query);
- 
-        // Filter by status - convert boolean is_active to string for comparison
-        const deviceStatus = device.is_active ? "active" : "inactive";
-        const matchesStatus =
-          selectedOption === "" || deviceStatus === selectedOption;
- 
-        return matchesSearch && matchesStatus;
-      })
-    : [];
- 
-  // Pagination calculations
+
+  // search & filter
+  const filteredDevices = devices.filter((device) => {
+    const query = searchQuery.toLowerCase();
+    const matchesSearch =
+      device.device_name?.toLowerCase().includes(query) ||
+      device.device_id?.toLowerCase().includes(query);
+    const status = device.is_active ? "active" : "inactive";
+    const matchesStatus = selectedOption === "" || status === selectedOption;
+    return matchesSearch && matchesStatus;
+  });
+
+  // pagination
   const totalPages = Math.ceil(filteredDevices.length / itemsPerPage);
   const paginatedDevices = filteredDevices.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
- 
-  // Reset to first page when search changes
+
+  // reset page when search changes
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery]);
- 
-  // Close dropdown when clicking outside
+
+  // click outside dropdown
   useEffect(() => {
     const handleClickOutside = (event) => {
-      // If dropdown is open and clicked target is not inside dropdownRef
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setDropdownOpen(null);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
- 
-  // Helper function to get status color
+
   const getStatusColor = (isActive) => {
-    return isActive ? "#10B981" : "#EF4444"; // Green for active, red for inactive
+    return isActive ? "#10B981" : "#EF4444";
   };
- 
+
   return (
     <div className="flex-1 overflow-visible p-3 w-full">
-      {/* Header Section */}
+      {/* Header */}
       <div>
-        <h1 className="text-xl font-bold text-white">Device Management</h1>
+        <h1 className="text-2xl font-bold text-white">Device Management</h1>
         <h4 className="text-xs md:text-sm pt-1 text-gray-400">Device List /</h4>
       </div>
- 
-      {/* Search and Filter Section */}
-      <div className="flex flex-wrap justify-end items-center gap-4 mt-4 mb-4">
+
+      {/* Tabs */}
+      <div className="flex gap-6 border-b border-gray-700 mb-4">
+        {["iatm", "bigio", "izion"].map((tab) => (
+          <button
+            key={tab}
+            onClick={() => {
+              setActiveTab(tab);
+              setCurrentPage(1);
+              fetchDevices(tab); // 👈 this will now handle static data for piazza/izion
+            }}
+            className={`relative pb-2 text-sm font-medium transition-colors duration-200 ${activeTab === tab
+              ? "text-[rgb(210,222,7)]"
+              : "text-gray-300 hover:text-gray-100"
+              }`}
+
+            style={{ background: "transparent" }}
+          >
+            {tab.toUpperCase()}
+            {activeTab === tab && (
+              <span
+                className="absolute left-0 bottom-0 w-full h-[2px] rounded"
+                style={{ backgroundColor: "rgb(210, 222, 7)" }}
+              ></span>
+            )}
+
+          </button>
+        ))}
+      </div>
+
+
+      {/* Search and Filter */}
+      <div className="flex flex-wrap justify-end items-center gap-4 mb-4">
         <div className="flex items-center gap-4 w-full md:w-auto">
-          {/* Search Device Input */}
+          {/* search */}
           <div className="relative w-full md:w-[250px] ml-auto ">
             <input
               type="text"
@@ -197,17 +260,8 @@ const handleEdit = (dev_id, e) => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none">
-              <lord-icon
-                src="https://cdn.lordicon.com/pagmnkiz.json"
-                trigger="hover"
-                colors="primary:#ffffff,secondary:#9ce5f4"
-                style={{ width: "20px", height: "20px" }}
-              ></lord-icon>
-            </span>
           </div>
- 
-          {/* Filter by Status Dropdown */}
+          {/* filter */}
           <div className="relative">
             <div
               className="flex items-center justify-between gap-2 border border-white rounded-md px-4 py-2 h-10 cursor-pointer min-w-[130px]"
@@ -225,11 +279,8 @@ const handleEdit = (dev_id, e) => {
                 {options.map((option) => (
                   <div
                     key={option.value}
-                    className={`px-4 py-2 cursor-pointer hover:bg-gray-700 text-white ${
-                      selectedOption === option.value
-                        ? "bg-gray-700 font-medium"
-                        : ""
-                    }`}
+                    className={`px-4 py-2 cursor-pointer hover:bg-gray-700 text-white ${selectedOption === option.value ? "bg-gray-700 font-medium" : ""
+                      }`}
                     onClick={() => handleSelect(option)}
                   >
                     {option.label}
@@ -238,8 +289,7 @@ const handleEdit = (dev_id, e) => {
               </div>
             )}
           </div>
- 
-          {/* Reset Filters Button */}
+          {/* reset */}
           <div
             className="flex items-center justify-center h-10 w-10 border border-white rounded-md cursor-pointer hover:bg-gray-700"
             onClick={resetFilters}
@@ -252,8 +302,7 @@ const handleEdit = (dev_id, e) => {
             ></lord-icon>
           </div>
         </div>
- 
-        {/* Add Device Button */}
+        {/* add */}
         <button
           onClick={() => navigate("/device-add")}
           className="px-4 py-2 font-bold text-black rounded-md cursor-pointer hover:opacity-90"
@@ -262,8 +311,8 @@ const handleEdit = (dev_id, e) => {
           + Add Device
         </button>
       </div>
- 
-      {/* Table Section with Filtered and Paginated Data */}
+
+      {/* Table */}
       <div className="overflow-visible relative">
         <table className="table-auto w-full min-w-full">
           <thead className="border-separate border-spacing-x-5 border-spacing-y-2 bg-[#0f172b] text-white">
@@ -344,8 +393,8 @@ const handleEdit = (dev_id, e) => {
             )}
           </tbody>
         </table>
- 
-        {/* Pagination Controls */}
+
+        {/* Pagination */}
         <div className="flex justify-between items-center mt-4 text-white">
           <div className="flex items-center gap-4">
             <span>Items per page:</span>
@@ -364,7 +413,7 @@ const handleEdit = (dev_id, e) => {
               ))}
             </select>
           </div>
- 
+
           <div className="flex items-center gap-4">
             <span>
               Page {currentPage} of {totalPages || 1}
@@ -400,8 +449,8 @@ const handleEdit = (dev_id, e) => {
           </div>
         </div>
       </div>
- 
-      {/* Delete Confirmation Modal */}
+
+      {/* Delete modal */}
       {deleteModalOpen && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
           <div className="bg-[#0f172b] p-6 rounded-lg text-white w-[400px]">
@@ -424,8 +473,8 @@ const handleEdit = (dev_id, e) => {
           </div>
         </div>
       )}
- 
-      {/* Delete Success Popup */}
+
+      {/* Delete success popup */}
       <SuccessPopup
         isOpen={showDeleteSuccessPopup}
         onClose={() => setShowDeleteSuccessPopup(false)}
@@ -434,6 +483,5 @@ const handleEdit = (dev_id, e) => {
     </div>
   );
 };
- 
+
 export default DeviceList;
- 

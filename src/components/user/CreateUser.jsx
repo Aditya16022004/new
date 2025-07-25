@@ -4,14 +4,16 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUpload } from "@fortawesome/free-solid-svg-icons";
 import { Eye, EyeOff } from "lucide-react"; // or use FontAwesome if preferred
 import Select from "react-select";
- import useAuthFetch from '../hooks/useAuthFetch';
- 
+import useAuthFetch from '../hooks/useAuthFetch';
+
+
+
 const CreateUser = () => {
   const navigate = useNavigate();
-    const authFetch = useAuthFetch();
+  const authFetch = useAuthFetch();
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
- 
+
   const [username, setUsername] = useState("");
   const [fname, setFname] = useState("");
   const [lname, setLname] = useState("");
@@ -25,12 +27,12 @@ const CreateUser = () => {
   const [role, setRole] = useState("");
   const [client, setClient] = useState([]);
   const [profileImage, setProfileImage] = useState(null);
- 
- 
+
+
   const [countries, setCountries] = useState([]);
   const [roles, setRoles] = useState([]);
   const [clients, setClients] = useState([]);
- 
+
   const [usernameError, setUsernameError] = useState("");
   const [fnameError, setfnameError] = useState("");
   const [lnameError, setLnameError] = useState("");
@@ -45,21 +47,54 @@ const CreateUser = () => {
   const [roleError, setRoleError] = useState("");
   const [clientError, setClientError] = useState("");
   const [showPopup, setShowPopup] = useState(false);
+  const [entity, setEntity] = useState("");
+  const [entityError, setEntityError] = useState("");
+  const [entities, setEntities] = useState([]);
   const clientOptions = clients.map((c) => ({
     value: c.clientId,
     label: c.clientName,
   }));
- 
+
+  const entityOptions = entities.map((e) => ({
+    value: e.entity_id,
+    label: e.entity_name,
+  }));
+
+  const [entityId, setEntityId] = useState(null); // State to hold selected entity ID
+
+  useEffect(() => {
+    const fetchEntityId = async () => {
+      try {
+        const apiUrl = import.meta.env.VITE_API_BASE_URL;
+        const response = await authFetch({
+          url: `${apiUrl}/userDetails`,
+          method: 'GET'
+        });
+        console.log("User Details API Response:", response.data);
+
+        const { entity_id } = response.data;
+        console.log("Entity ID from API:", entity_id);
+
+        setEntityId(entity_id);
+      } catch (error) {
+        console.error('Error fetching user details:', error);
+      }
+    };
+
+    fetchEntityId();
+  }, []);
+
+
   const validateUsername = (value) => {
     if (!value.trim()) setUsernameError("Username is required");
     else setUsernameError("");
   };
- 
+
   const validatefname = (value) => {
     if (!value.trim()) setfnameError("First name is required");
     else setfnameError("");
   };
- 
+
   const validatelname = (value) => {
     if (!value.trim()) setLnameError("Last name is required");
     else setLnameError("");
@@ -71,6 +106,15 @@ const CreateUser = () => {
       setClientError("");
     }
   };
+
+  const validateEntity = (value) => {
+    if (!value || value.length === 0) {
+      setEntityError("Please select at least one entity.");
+    } else {
+      setEntityError("");
+    }
+  };
+
   const validateRole = (value) => {
     if (!value.trim()) setRoleError("Role is required");
     else setRoleError("");
@@ -95,7 +139,7 @@ const CreateUser = () => {
       setEmailSuccess("Email is valid");
     }
   };
- 
+
   const validateNewPassword = (value) => {
     if (!value.trim()) {
       setNewPasswordError("New password is required");
@@ -113,13 +157,13 @@ const CreateUser = () => {
         setPasswordSuccess("✓ Strong Password");
       }
     }
- 
+
     const confirmPasswordValue = document.getElementById("confirmPassword")?.value.trim();
     if (confirmPasswordValue) {
       validateConfirmPassword(confirmPasswordValue);
     }
   };
- 
+
   const validateConfirmPassword = (value) => {
     const newPasswordValue = document.getElementById("newPassword")?.value.trim();
     if (!value.trim()) {
@@ -130,19 +174,19 @@ const CreateUser = () => {
       setConfirmPasswordError("");
     }
   };
- 
+
   const validateCountry = (value) => {
     if (!value.trim()) setCountryError("Country is required");
     else setCountryError("");
   };
- 
+
   const validatePhone = (value) => {
     const numberPart = value.replace(countryCode, "").replace(/\D/g, "");
     if (!numberPart.trim()) setPhoneError("Phone is required");
     else if (numberPart.length !== 10) setPhoneError("Phone must be 10 digits");
     else setPhoneError("");
   };
- 
+
   const checkPhoneExists = async (value) => {
     if (!value.trim()) return false;
     try {
@@ -165,7 +209,7 @@ const CreateUser = () => {
       return false;
     }
   };
- 
+
   // const checkUsernameExists = async (value) => {
   //   if (!value.trim()) return;
   //   try {
@@ -180,51 +224,54 @@ const CreateUser = () => {
   //     console.error("Error checking username:", err);
   //   }
   // };
- 
-const checkUsernameExists = async (value) => {
-  if (!value.trim()) {
-    setUsernameError("Username is required");
-    return false;
-  }
- 
-  try {
-    const apiUrl = import.meta.env.VITE_API_BASE_URL;
-    const response = await authFetch({ url: `${apiUrl}/users`, method: "GET" });
-    const data = response.data;
-    const exists = data.some((user) => user.username === value);
- 
-    if (exists) {
-      setUsernameError("Username already exists");
-    } else {
-      setUsernameError("");
+
+  const checkUsernameExists = async (value) => {
+    if (!value.trim()) {
+      setUsernameError("Username is required");
+      return false;
     }
- 
-    return exists;
-  } catch (err) {
-    console.error("Error checking username:", err);
-    return false;
-  }
-};
- 
- 
- 
+
+    try {
+      const apiUrl = import.meta.env.VITE_API_BASE_URL;
+      const response = await authFetch({ url: `${apiUrl}/users`, method: "GET" });
+      const data = response.data;
+      const exists = data.some((user) => user.username === value);
+
+      if (exists) {
+        setUsernameError("Username already exists");
+      } else {
+        setUsernameError("");
+      }
+
+      return exists;
+    } catch (err) {
+      console.error("Error checking username:", err);
+      return false;
+    }
+  };
+
+
+
   useEffect(() => {
     const fetchData = async () => {
       try {
         const apiUrl = import.meta.env.VITE_API_BASE_URL;
-        const [orgRes, rolesRes, countriesRes] = await Promise.all([
-          authFetch({url:`${apiUrl}/client`, method:"GET"}),
-          authFetch({url:`${apiUrl}/roles`,method:"GET"}),
+        const [orgRes, entityRes, rolesRes, countriesRes] = await Promise.all([
+          authFetch({ url: `${apiUrl}/client`, method: "GET" }),
+          authFetch({ url: `${apiUrl}/entities`, method: "GET" }),
+          authFetch({ url: `${apiUrl}/roles`, method: "GET" }),
           fetch(`${apiUrl}/countries`)
         ]);
- 
-        const [orgData, roleData, countryData] = await Promise.all([
+
+        const [orgData, entityData, roleData, countryData] = await Promise.all([
           orgRes.data,
+          entityRes.data,
           rolesRes.data,
           countriesRes.json()
         ]);
- 
+
         setClients(orgData);
+        setEntities(entityData);
         setRoles(roleData);
         setCountries(countryData);
       } catch (error) {
@@ -233,16 +280,16 @@ const checkUsernameExists = async (value) => {
     };
     fetchData();
   }, []);
- 
+
   const handleFileInputClick = () => document.getElementById("user-image").click();
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     setProfileImage(file);
   };
- 
+
   const handleSubmit = async (e) => {
     e.preventDefault();
- 
+
     validateUsername(username);
     validatefname(fname);
     validatelname(lname);
@@ -256,21 +303,22 @@ const checkUsernameExists = async (value) => {
     }
     validateRole(role);
     validateClient(client);
+    validateEntity(entity);
     validateDesignation(designation);
- 
+
     if (
       usernameError || fnameError || lnameError || emailError || newPasswordError ||
-      confirmPasswordError || countryError || phoneError || designationError || roleError || clientError
+      confirmPasswordError || countryError || phoneError || designationError || roleError || clientError || entityError
     ) return;
- 
+
     if (
       !username || !fname || !lname || !email || !newPassword || !confirmPassword ||
-      !selectedCountry || !phone || !role || !client || !designation
+      !selectedCountry || !phone || !role || !client || !designation || !entity
     ) {
       // alert("All fields marked * are required");
       return;
     }
- 
+
     const payload = {
       username,
       fname,
@@ -283,8 +331,10 @@ const checkUsernameExists = async (value) => {
       country_id: parseInt(selectedCountry),
       designation,
       is_active: true,
+      entity_id: parseInt(entity),
     };
- 
+    console.log("Payload:", payload);
+
     try {
       const apiUrl = import.meta.env.VITE_API_BASE_URL;
       const res = await authFetch({
@@ -292,9 +342,9 @@ const checkUsernameExists = async (value) => {
         method: "POST",
         data: payload,
       });
- 
+
       const result = res.data;
- 
+
       if (res.status === 200 || res.status === 201) {
         setShowPopup(true);
         setTimeout(() => {
@@ -307,9 +357,9 @@ const checkUsernameExists = async (value) => {
       console.error("Submit error:", err);
       alert(err?.response?.data?.error || "Something went wrong");
     }
- 
+
   };
-   
+
   return (
     <div className="flex flex-col items-start justify-start pt-4 pl-1 2xl:gap-2 2xl:pt-6">
       {/* Popup */}
@@ -334,7 +384,7 @@ const checkUsernameExists = async (value) => {
       <div className="font-bold text-2xl pb-2 pl-5 2xl:text-3xl select-none">
         <h1>Create User</h1>
       </div>
- 
+
       <form className="w-full p-5" onSubmit={handleSubmit}>
         {/* Image Upload Section */}
         <div className="mb-6">
@@ -356,11 +406,11 @@ const checkUsernameExists = async (value) => {
             </button>
           </div>
         </div>
- 
+
         {/* All other fields in 3-column grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
- 
-                    {/* Username */}
+
+          {/* Username */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Username *</label>
             <input
@@ -378,7 +428,7 @@ const checkUsernameExists = async (value) => {
             />
             {usernameError && <p className="text-red-500 text-sm">{usernameError}</p>}
           </div>
- 
+
           {/* First Name */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">First Name *</label>
@@ -394,7 +444,7 @@ const checkUsernameExists = async (value) => {
             />
             {fnameError && <p className="text-red-500 text-sm">{fnameError}</p>}
           </div>
- 
+
           {/* Last Name */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Last Name *</label>
@@ -410,9 +460,9 @@ const checkUsernameExists = async (value) => {
             />
             {lnameError && <p className="text-red-500 text-sm">{lnameError}</p>}
           </div>
- 
- 
- 
+
+
+
           {/* Email */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Email *</label>
@@ -429,7 +479,7 @@ const checkUsernameExists = async (value) => {
             {emailError && <p className="text-red-500 text-sm">{emailError}</p>}
             {emailSuccess && !emailError && <p className="text-green-500 text-sm">{emailSuccess}</p>}
           </div>
- 
+
           {/* New Password */}
           <div className="text-white relative">
             <label className="block text-start text-sm mb-2" htmlFor="newPassword">
@@ -462,8 +512,8 @@ const checkUsernameExists = async (value) => {
               <p className="text-green-500 text-sm mt-1">{passwordSuccess}</p>
             )}
           </div>
- 
- 
+
+
           {/* Confirm Password */}
           <div className="text-white relative">
             <label className="block text-start text-sm mb-2" htmlFor="confirmPassword">
@@ -500,8 +550,8 @@ const checkUsernameExists = async (value) => {
               <p className="text-green-500 text-sm mt-1">✓ Passwords Match</p>
             )}
           </div>
- 
- 
+
+
           {/* Country */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Country *</label>
@@ -526,7 +576,7 @@ const checkUsernameExists = async (value) => {
             </select>
             {countryError && <p className="text-red-500 text-sm">{countryError}</p>}
           </div>
- 
+
           {/* Phone */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Phone *</label>
@@ -555,7 +605,7 @@ const checkUsernameExists = async (value) => {
             />
             {phoneError && <p className="text-red-500 text-sm">{phoneError}</p>}
           </div>
- 
+
           {/* Designation */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">Designation</label>
@@ -568,7 +618,7 @@ const checkUsernameExists = async (value) => {
             />
             {designationError && <p className="text-red-500 text-sm">{designationError}</p>}
           </div>
- 
+
           {/* Role */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">User Role *</label>
@@ -588,9 +638,9 @@ const checkUsernameExists = async (value) => {
             </select>
             {roleError && <p className="text-red-500 text-sm">{roleError}</p>}
           </div>
- 
+
           {/* Client */}
-          <div className="mb-4 w-full">
+          {entityId == 1 && (<div className="mb-4 w-full">
             <label className="block text-sm font-bold mb-2 text-white">Client *</label>
             <Select
               isMulti
@@ -628,9 +678,50 @@ const checkUsernameExists = async (value) => {
             />
             {clientError && <p className="text-red-500 text-sm mt-1">{clientError}</p>}
           </div>
- 
+          )}
+
+          {entityId == 0 && (
+            <div className="mb-4 w-full">
+              <label className="block text-sm font-bold mb-2 text-white">Entity *</label>
+              <Select
+
+                options={entityOptions}
+                value={entityOptions.find((opt) => opt.value === entity)}
+                onChange={(selectedOptions) => {
+                  // const selectedValues = selectedOptions.map((opt) => opt.value);
+                  setEntity(selectedOptions.value);
+                  validateEntity(selectedOptions.value);
+                }}
+                onBlur={() => validateEntity(entity)}
+                className="text-black"
+                classNamePrefix="react-select"
+                styles={{
+                  control: (base) => ({
+                    ...base,
+                    backgroundColor: '#0a101f',
+                    borderColor: '#4b5563',
+                    color: 'black',
+                  }),
+                  multiValueLabel: (base) => ({
+                    ...base,
+                    color: 'black',
+                  }),
+                  input: (base) => ({
+                    ...base,
+                    color: 'white',
+                  }),
+                  menu: (base) => ({
+                    ...base,
+                    backgroundColor: '#1a253f',
+                    color: 'black',
+                  }),
+                }}
+              />
+              {entityError && <p className="text-red-500 text-sm mt-1">{entityError}</p>}
+            </div>
+          )}
         </div>
- 
+
         <div className="flex items-center justify-end mt-6 gap-4">
           <button
             type="button"
@@ -646,14 +737,13 @@ const checkUsernameExists = async (value) => {
           >
             Submit
           </button>
- 
+
         </div>
- 
+
       </form>
     </div>
   );
- 
+
 };
- 
+
 export default CreateUser;
- 
