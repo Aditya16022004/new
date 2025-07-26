@@ -50,6 +50,15 @@ const CreateUser = () => {
   const [entity, setEntity] = useState("");
   const [entityError, setEntityError] = useState("");
   const [entities, setEntities] = useState([]);
+  const [systemIntegrator, setsystemIntegrator] = useState([]);
+  const [systemIntegratorSelected, setsystemIntegratorSelected] = useState("");
+  const [systemIntegratorError, setsystemIntegratorError] = useState("");
+
+  const systemIntegratorOption = systemIntegrator.map((c) => ({
+    value: c.siId,
+    label: c.siName,
+  }));
+
   const clientOptions = clients.map((c) => ({
     value: c.clientId,
     label: c.clientName,
@@ -59,7 +68,7 @@ const CreateUser = () => {
     value: e.entity_id,
     label: e.entity_name,
   }));
-
+  const updatedEntityOptions = [{ label: 'SI', value: 1 }, ...entityOptions];
   const [entityId, setEntityId] = useState(null); // State to hold selected entity ID
 
   useEffect(() => {
@@ -100,7 +109,7 @@ const CreateUser = () => {
     else setLnameError("");
   };
   const validateClient = (value) => {
-    if (!value || value.length === 0) {
+    if ((!value || value.length === 0) && entityId != 0) {
       setClientError("Please select at least one client.");
     } else {
       setClientError("");
@@ -112,6 +121,14 @@ const CreateUser = () => {
       setEntityError("Please select at least one entity.");
     } else {
       setEntityError("");
+    }
+  };
+
+  const validateSystemIntegrator = (value) => {
+    if (!value || value.length === 0) {
+      setsystemIntegratorError("Please select at least one SI.");
+    } else {
+      setsystemIntegratorError("");
     }
   };
 
@@ -256,23 +273,26 @@ const CreateUser = () => {
     const fetchData = async () => {
       try {
         const apiUrl = import.meta.env.VITE_API_BASE_URL;
-        const [orgRes, entityRes, rolesRes, countriesRes] = await Promise.all([
+        const [orgRes, entityRes, rolesRes, systemIntegratorRes, countriesRes] = await Promise.all([
           authFetch({ url: `${apiUrl}/client`, method: "GET" }),
           authFetch({ url: `${apiUrl}/entities`, method: "GET" }),
           authFetch({ url: `${apiUrl}/roles`, method: "GET" }),
+          authFetch({ url: `${apiUrl}/si`, method: "GET" }),
           fetch(`${apiUrl}/countries`)
         ]);
 
-        const [orgData, entityData, roleData, countryData] = await Promise.all([
+        const [orgData, entityData, roleData, systemIntegratorData, countryData] = await Promise.all([
           orgRes.data,
           entityRes.data,
           rolesRes.data,
+          systemIntegratorRes.data,
           countriesRes.json()
         ]);
 
         setClients(orgData);
         setEntities(entityData);
         setRoles(roleData);
+        setsystemIntegrator(systemIntegratorData);
         setCountries(countryData);
       } catch (error) {
         console.error("Fetch error:", error);
@@ -288,6 +308,7 @@ const CreateUser = () => {
   };
 
   const handleSubmit = async (e) => {
+
     e.preventDefault();
 
     validateUsername(username);
@@ -302,22 +323,32 @@ const CreateUser = () => {
       await checkPhoneExists(phone);
     }
     validateRole(role);
-    validateClient(client);
+    if (parseInt(entityId) !== 0) {
+      console.log("Test");
+      validateClient(client);
+    }
     validateEntity(entity);
     validateDesignation(designation);
+    validateSystemIntegrator(systemIntegratorSelected);
 
     if (
       usernameError || fnameError || lnameError || emailError || newPasswordError ||
       confirmPasswordError || countryError || phoneError || designationError || roleError || clientError || entityError
-    ) return;
+    ) {
+      console.log("Validation Errors:");
+      console.log({ usernameError, fnameError, lnameError, emailError, newPasswordError, confirmPasswordError, countryError, phoneError, designationError, roleError, clientError, entityError });
+      return;
+    }
 
     if (
       !username || !fname || !lname || !email || !newPassword || !confirmPassword ||
       !selectedCountry || !phone || !role || !client || !designation || !entity
     ) {
-      // alert("All fields marked * are required");
+      console.log("Missing Fields:");
+      console.log({ username, fname, lname, email, newPassword, confirmPassword, selectedCountry, phone, role, client, designation, entity });
       return;
     }
+
 
     const payload = {
       username,
@@ -332,8 +363,8 @@ const CreateUser = () => {
       designation,
       is_active: true,
       entity_id: parseInt(entity),
+      si_id: parseInt(systemIntegratorSelected),
     };
-    console.log("Payload:", payload);
 
     try {
       const apiUrl = import.meta.env.VITE_API_BASE_URL;
@@ -681,12 +712,13 @@ const CreateUser = () => {
           )}
 
           {entityId == 0 && (
+
             <div className="mb-4 w-full">
               <label className="block text-sm font-bold mb-2 text-white">Entity *</label>
               <Select
 
-                options={entityOptions}
-                value={entityOptions.find((opt) => opt.value === entity)}
+                options={updatedEntityOptions}
+                value={updatedEntityOptions.find((opt) => opt.value === entity)}
                 onChange={(selectedOptions) => {
                   // const selectedValues = selectedOptions.map((opt) => opt.value);
                   setEntity(selectedOptions.value);
@@ -718,6 +750,48 @@ const CreateUser = () => {
                 }}
               />
               {entityError && <p className="text-red-500 text-sm mt-1">{entityError}</p>}
+            </div>
+          )}
+
+          {entityId == 0 && entity == 1 && (
+
+            <div className="mb-4 w-full">
+              <label className="block text-sm font-bold mb-2 text-white">System Integrator *</label>
+              <Select
+
+                options={systemIntegratorOption}
+                value={systemIntegratorOption.find((opt) => opt.value === systemIntegratorSelected)}
+                onChange={(selectedOptions) => {
+                  // const selectedValues = selectedOptions.map((opt) => opt.value);
+                  setsystemIntegratorSelected(selectedOptions.value);
+                  validateSystemIntegrator(selectedOptions.value);
+                }}
+                onBlur={() => validateSystemIntegrator(systemIntegratorSelected)}
+                className="text-black"
+                classNamePrefix="react-select"
+                styles={{
+                  control: (base) => ({
+                    ...base,
+                    backgroundColor: '#0a101f',
+                    borderColor: '#4b5563',
+                    color: 'black',
+                  }),
+                  multiValueLabel: (base) => ({
+                    ...base,
+                    color: 'black',
+                  }),
+                  input: (base) => ({
+                    ...base,
+                    color: 'white',
+                  }),
+                  menu: (base) => ({
+                    ...base,
+                    backgroundColor: '#1a253f',
+                    color: 'black',
+                  }),
+                }}
+              />
+              {systemIntegratorError && <p className="text-red-500 text-sm mt-1">{systemIntegratorError}</p>}
             </div>
           )}
         </div>
