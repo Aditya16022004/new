@@ -34,7 +34,7 @@ export const routes = [
     href: "/client",
     Icon: MdGroups,
   },
-    {
+  {
     title: "Location Management",
     Icon: CiLocationOn,
     href: "/location",
@@ -54,7 +54,7 @@ export const routes = [
     href: "#",
     Icon: LiaFileDownloadSolid,
   },
-   {
+  {
     title: "System Management",
     Icon: FaTools,
     subRoutes: [

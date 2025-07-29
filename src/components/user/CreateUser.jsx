@@ -273,27 +273,38 @@ const CreateUser = () => {
     const fetchData = async () => {
       try {
         const apiUrl = import.meta.env.VITE_API_BASE_URL;
-        const [orgRes, entityRes, rolesRes, systemIntegratorRes, countriesRes] = await Promise.all([
-          authFetch({ url: `${apiUrl}/client`, method: "GET" }),
+        const promises = [
+          authFetch({ url: `${apiUrl}/user-clients`, method: "GET" }),
           authFetch({ url: `${apiUrl}/entities`, method: "GET" }),
           authFetch({ url: `${apiUrl}/roles`, method: "GET" }),
-          authFetch({ url: `${apiUrl}/si`, method: "GET" }),
-          fetch(`${apiUrl}/countries`)
-        ]);
+          authFetch({ url: `${apiUrl}/countries1`, method: "GET" })
+        ];
 
-        const [orgData, entityData, roleData, systemIntegratorData, countryData] = await Promise.all([
-          orgRes.data,
-          entityRes.data,
-          rolesRes.data,
-          systemIntegratorRes.data,
-          countriesRes.json()
-        ]);
+        if (entityId === 0) {
+          promises.push(authFetch({ url: `${apiUrl}/si`, method: "GET" }));
+        }
+
+        const results = await Promise.all(promises);
+
+        let orgRes, entityRes, rolesRes, systemIntegratorRes = null, countriesRes;
+
+        if (entityId === 0) {
+          [orgRes, entityRes, rolesRes, systemIntegratorRes, countriesRes] = results;
+        } else {
+          [orgRes, entityRes, rolesRes, countriesRes] = results;
+        }
+
+        const orgData = orgRes.data;
+        const entityData = entityRes.data;
+        const roleData = rolesRes.data;
+        const countryData = countriesRes.data;
+        const systemIntegratorData = systemIntegratorRes ? systemIntegratorRes.data : [];
 
         setClients(orgData);
         setEntities(entityData);
         setRoles(roleData);
-        setsystemIntegrator(systemIntegratorData);
         setCountries(countryData);
+        setsystemIntegrator(systemIntegratorData);
       } catch (error) {
         console.error("Fetch error:", error);
       }
@@ -324,10 +335,11 @@ const CreateUser = () => {
     }
     validateRole(role);
     if (parseInt(entityId) !== 0) {
-      console.log("Test");
       validateClient(client);
     }
-    validateEntity(entity);
+    if (parseInt(entityId) === 0) {
+      validateEntity(entity);
+    }
     validateDesignation(designation);
     validateSystemIntegrator(systemIntegratorSelected);
 
@@ -342,7 +354,7 @@ const CreateUser = () => {
 
     if (
       !username || !fname || !lname || !email || !newPassword || !confirmPassword ||
-      !selectedCountry || !phone || !role || !client || !designation || !entity
+      !selectedCountry || !phone || !role || !client || !designation || (entityId === 0 && !entity)
     ) {
       console.log("Missing Fields:");
       console.log({ username, fname, lname, email, newPassword, confirmPassword, selectedCountry, phone, role, client, designation, entity });
