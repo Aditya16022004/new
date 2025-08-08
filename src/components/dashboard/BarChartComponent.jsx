@@ -75,7 +75,20 @@ const BarChartComponent = () => {
       {
         name: "Electricity Consumed",
         type: "bar",
-        data: [120, 200, 150, 80, 70, 110, 130, 160, 170, 220, 230, 210],
+        data: [
+          4026, // Jan
+          4648, // Feb
+          5574, // Mar
+          6612, // Apr
+          6276, // May
+          5802, // Jun
+          4961, // Jul
+          0,    // Aug
+          0,    // Sep
+          0,    // Oct
+          0,    // Nov
+          0     // Dec
+        ],
         itemStyle: {
           color: "#6a5acd",
         },
@@ -119,11 +132,7 @@ const BarChartComponent = () => {
         type: "pie",
         radius: ["30%", "60%"],
         data: [
-          { value: 1048, name: "Device A" },
-          { value: 735, name: "Device B" },
-          { value: 580, name: "Device C" },
-          { value: 484, name: "Device D" },
-          { value: 300, name: "Device E" },
+          { },
         ],
         emphasis: {
           itemStyle: {
@@ -165,12 +174,12 @@ const BarChartComponent = () => {
             className="p-2.5 chart-height"
           />
         </div>
-        <div className="right-chart-1">
+        {/* <div className="right-chart-1">
           <ReactEcharts
             option={pieChartOption}
             className="p-2.5 chart-height"
           />
-        </div>
+        </div> */}
       </div>
       <div className="w-full grid col-container-2">
         <div className="left-chart-2">

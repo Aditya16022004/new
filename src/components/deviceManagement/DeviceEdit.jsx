@@ -148,7 +148,7 @@ const DeviceEdit = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* Form Fields */}
                     {[
-                        { label: "Device Name", name: "device_name", required: true, readOnly: true },
+                        { label: "Device Name", name: "device_name", required: true },
                         { label: "Device ID", name: "device_id", required: true, readOnly: true },
                         { label: "Serial No.", name: "serial_no" },
                         { label: "Sim No.", name: "sim_no" },

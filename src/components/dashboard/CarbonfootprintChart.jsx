@@ -10,12 +10,7 @@ import {
 } from "recharts";
 
 const data = [
-  { name: "2019", carbon: 4000 },
-  { name: "2020", carbon: 3600 },
-  { name: "2021", carbon: 3200 },
-  { name: "2022", carbon: 2880 },
-  { name: "2023", carbon: 1990 },
-  { name: "2024", carbon: 1790 },
+  {  },
 ];
 
 export default function CarbonChart() {

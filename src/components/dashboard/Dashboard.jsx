@@ -41,32 +41,32 @@ const Dashboard = ({ title }) => {
   const cards = [
     {
       label: "No. of Clients",
-      data: "10",
+      data: "1",
       Icon: MdOutlinePeopleAlt,
       bgColor: "bg-gradient-to-tl from-yellow-600 via-yellow-500 to-yellow-400",
     },
     {
       label: "No. of Locations",
-      data: "839",
+      data: "1",
       Icon: CiLocationOn,
       bgColor: "bg-gradient-to-tl from-blue-600 via-blue-500 to-blue-400",
     },
     {
       label: "No. of Devices",
-      data: "942",
+      data: "2",
       Icon: MdLaptop,
       bgColor: "bg-gradient-to-tl from-purple-600 via-purple-500 to-purple-400",
     },
     {
       label: "No. of Active Devices",
-      data: "874",
+      data: "2",
       img: "../src/assets/img/alerts/active_device.svg",
       Icon: null,
       bgColor: "bg-gradient-to-tl from-green-600 via-green-500 to-green-400",
     },
     {
       label: "Alerts",
-      data: "236",
+      data: "0",
       Icon: IoAlertCircleSharp,
       bgColor: "bg-gradient-to-tl from-red-600 via-red-500 to-red-400",
     },

@@ -4,6 +4,7 @@ import Dashboard from "./components/dashboard/Dashboard";
 import Client from "./components/client/Client";
 import ClientDetails from "./components/client/ClientDetails";
 import ClientForm from "./components/client/ClientForm";
+import Neon from "./components/client/Neon";
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 // import CreateClient from "./components/client/CreateClient";
@@ -41,7 +42,7 @@ import CountryForm from "./components/system-management/createEditCountry";
 import RegionForm from "./components/system-management/createEditRegion";
 import StateForm from "./components/system-management/createEditState";
 import CityForm from "./components/system-management/createEditCity";
- 
+
 
 export default function App() {
   const bgColor = "#0F172B";
@@ -96,23 +97,25 @@ export default function App() {
 
           <Route path="/master/country" element={<Country />} />
           <Route path="/create-country" element={<CountryForm />} />
-          <Route path="/edit-country/:id" element={<CountryForm/>} />
+          <Route path="/edit-country/:id" element={<CountryForm />} />
 
-          
-          <Route path="/master/region" element={<Region/>} />
-          <Route path="/create-region" element={<RegionForm/>} />
-          <Route path="/edit-region/:id" element={<RegionForm/>} />
+
+          <Route path="/master/region" element={<Region />} />
+          <Route path="/create-region" element={<RegionForm />} />
+          <Route path="/edit-region/:id" element={<RegionForm />} />
 
           <Route path="/master/state" element={<State />} />
-          <Route path="/create-state" element={<StateForm/>} />
-          <Route path="/edit-state/:id" element={<StateForm/>} />
+          <Route path="/create-state" element={<StateForm />} />
+          <Route path="/edit-state/:id" element={<StateForm />} />
 
           <Route path="/master/city" element={<City />} />
-          <Route path="/create-city" element={<CityForm/>} />
-          <Route path="/edit-city/:id" element={<CityForm/>} />
+          <Route path="/create-city" element={<CityForm />} />
+          <Route path="/edit-city/:id" element={<CityForm />} />
 
-             <Route path="create-location" element={<LocationForm />} />
-                    <Route path="edit-location/:id" element={<LocationForm />} />
+          <Route path="create-location" element={<LocationForm />} />
+          <Route path="edit-location/:id" element={<LocationForm />} />
+
+          <Route path="neon/:did" element={<Neon />} />
 
         </Route>
       </Routes>
