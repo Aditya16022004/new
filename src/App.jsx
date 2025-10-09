@@ -4,7 +4,9 @@ import Dashboard from "./components/dashboard/Dashboard";
 import Client from "./components/client/Client";
 import ClientDetails from "./components/client/ClientDetails";
 import ClientForm from "./components/client/ClientForm";
-import Neon from "./components/client/Neon";
+import Neonir from "./components/client/neon/neonir";
+import Neonmodbus from "./components/client/neon/neonmodbus";
+import Neonrelay from "./components/client/neon/neonrelay";
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 // import CreateClient from "./components/client/CreateClient";
@@ -18,12 +20,12 @@ import CreateLocation from "./components/location/CreateLocation";
 import AddDevice from "./components/device/AddDevice";
 import Users from "./components/user/Users";
 import DeviceList from "./components/deviceManagement/DeviceList";
-import DeviceAdd from "./components/deviceManagement/DeviceAdd";
+
 import Register from "./components/login/Register"; // Import SignUp component
 import OtpVerification from "./components/login/OtpVerification"; // Import OtpVerification component
 import ResetPassword from "./components/login/ResetPassword"; // Import ResetPassword component
 import ForgotPassword from "./components/login/ForgotPassword";
-import DeviceEdit from "./components/deviceManagement/DeviceEdit"; // Import DeviceEdit component
+// Import DeviceEdit component
 import CreateUser from "./components/user/CreateUser";
 
 import EditUser from "./components/user/EditUser";
@@ -44,6 +46,10 @@ import StateForm from "./components/system-management/createEditState";
 import CityForm from "./components/system-management/createEditCity";
 
 
+import LibiDeviceCard from "./components/client/Libi";
+import DeviceIATMForm from "./components/deviceManagement/CreateEditIATM";
+import BigIODeviceForm from "./components/deviceManagement/CreateEditBigIo";
+import NeonDeviceForm from "./components/deviceManagement/CreateEditNeon";
 export default function App() {
   const bgColor = "#0F172B";
   const textColor = "#ffffff";
@@ -74,11 +80,15 @@ export default function App() {
           <Route path="alert" element={<Alert />} />
           {/* <Route path="device-list" element={<Devicelist />} /> */}
           <Route path="device-list" element={<DeviceList />} />
-          <Route path="/device-add" element={<DeviceAdd />} />
-          <Route path="/device-edit/:dev_id" element={<DeviceEdit />} />
-
-          <Route path="location" element={<Location />} />
-
+          <Route path="/device-add" element={<DeviceIATMForm />} />
+          <Route path="/device-edit/:dev_id" element={<DeviceIATMForm />} />
+          <Route path="/bigio-device-edit/:dev_id" element={<BigIODeviceForm />} />
+          <Route path="/neon-device-edit/:dev_id" element={<NeonDeviceForm />} />
+          <Route path="/bigio-device-add" element={<BigIODeviceForm />} />
+          <Route path="/neon-device-add" element={<NeonDeviceForm />} />
+          <Route path="location" element={<ViewLocation />} />
+          <Route path="location-list" element={<Location />} />
+     
           <Route
             path="Location-details/:locationId"
             element={<LocationDetails />}
@@ -93,7 +103,7 @@ export default function App() {
 
           <Route path="create-location" element={<LocationForm />} />
           <Route path="edit-location/:id" element={<LocationForm />} />
-          <Route path="/location/:locationId" element={<ViewLocation />} />
+          {/* <Route path="/location/:locationId" element={<ViewLocation />} /> */}
 
           <Route path="/master/country" element={<Country />} />
           <Route path="/create-country" element={<CountryForm />} />
@@ -115,7 +125,10 @@ export default function App() {
           <Route path="create-location" element={<LocationForm />} />
           <Route path="edit-location/:id" element={<LocationForm />} />
 
-          <Route path="neon/:did" element={<Neon />} />
+          <Route path="Neonir/:did" element={<Neonir />} />
+          <Route path="neonmodbus/:did" element={<Neonmodbus />} />
+          <Route path="neonrelay/:did" element={<Neonrelay />} />
+          <Route path="libi/:did" element={<LibiDeviceCard />} />
 
         </Route>
       </Routes>

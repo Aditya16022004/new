@@ -27,7 +27,7 @@ export const Navbar = ({ bgColor, textColor }) => {
         className="fixed top-0 left-0 right-0 z-50"
         style={{ backgroundColor: bgColor }}
       >
-        <nav className="flex items-center justify-between py-2">
+        <nav className="flex items-center justify-between py-2" id="main-navbar">
           <div className="flex items-center space-x-3 pl-4">
             <NavContent
               bgColor={bgColor}

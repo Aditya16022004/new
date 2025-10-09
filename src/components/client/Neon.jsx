@@ -63,9 +63,14 @@ const Neon = () => {
         { time: "11:00", value: 1.12 },
         { time: "12:00", value: 1.38 },
         { time: "13:00", value: 1.04 },
-        { time: "14:00", value: 1.49 }
-      ];
-    const carbonFootprint = [{}];
+        { time: "14:00", value: 1.49 },
+        { time: "15:00", value: 0 },
+        { time: "16:00", value: 0 },
+        { time: "17:00", value: 0 },
+        { time: "18:00", value: 0 },
+        { time: "19:00", value: 0 },
+        { time: "20:00", value: 0 }
+    ];
     const powerConsumptionData = [
         { time: "00:00", value: 0 },
         { time: "01:00", value: 0 },
@@ -154,7 +159,7 @@ const Neon = () => {
             </div>
 
             {/* Main Layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
 
                 {/* Main AC Widget */}
                 <div className="lg:col-span-2 bg-[#11172A] p-6 rounded-xl flex flex-col items-center justify-center relative">
@@ -279,7 +284,7 @@ const Neon = () => {
                 </div>
 
                 {/* Power Consumption Graph */}
-                <div className="bg-[#11172A] p-6 rounded-xl space-y-6 lg:col-span-1">
+                <div className="bg-[#11172A] p-6 rounded-xl space-y-6 lg:col-span-2">
                     <h3 className="text-lg font-semibold mb-4">Power Consumption</h3>
                     <ResponsiveContainer width="100%" height={250}>
                         <BarChart data={powerConsumptionData}>
@@ -298,11 +303,11 @@ const Neon = () => {
             </div>
 
             {/* Bottom Graphs */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 {/* Working Hours */}
-                <div className="bg-[#11172A] p-6 rounded-xl lg:col-span-1">
+                <div className="bg-[#11172A] p-6 rounded-xl lg:col-span-2">
                     <h3 className="text-lg font-semibold mb-4">Working Hours</h3>
-                    <ResponsiveContainer width="100%" height={200}>
+                    <ResponsiveContainer width="100%" height={250}> {/* Increased from 200 to 300 */}
                         <BarChart data={workingHours}>
                             <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                             <XAxis dataKey="time" stroke="#9CA3AF" />
@@ -316,23 +321,10 @@ const Neon = () => {
                     </ResponsiveContainer>
                 </div>
 
-                {/* Carbon Footprint */}
-                <div className="bg-[#11172A] p-6 rounded-xl lg:col-span-1">
-                    <h3 className="text-lg font-semibold mb-4">Carbon Footprint</h3>
-                    <ResponsiveContainer width="100%" height={200}>
-                        <LineChart data={carbonFootprint}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                            <XAxis dataKey="day" stroke="#9CA3AF" />
-                            <YAxis stroke="#9CA3AF" />
-                            <Line type="monotone" dataKey="value" stroke="#EAB308" strokeWidth={3} dot />
-                        </LineChart>
-                    </ResponsiveContainer>
-                </div>
-
                 {/* Service History */}
-                <div className="bg-[#11172A] p-6 rounded-xl lg:col-span-1">
+                <div className="bg-[#11172A] p-6 rounded-xl lg:col-span-2" style={{ minHeight: "250px" }}>
                     <h3 className="text-lg font-semibold mb-4">Service History</h3>
-                    <div className="space-y-2 text-sm">
+                    <div className="space-y-2 text-sm overflow-y-auto max-h-[250px]">
                         {serviceHistory.map((item, idx) => (
                             <div key={idx} className="flex justify-between border-b border-gray-700 pb-2">
                                 <span className="text-gray-400">{item.date}</span>
@@ -343,6 +335,7 @@ const Neon = () => {
                     </div>
                 </div>
             </div>
+
         </div>
     );
 };
