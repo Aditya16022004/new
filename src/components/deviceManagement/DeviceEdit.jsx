@@ -79,6 +79,14 @@ const DeviceEdit = () => {
         if (!deviceData.no_of_batteries) newErrors.no_of_batteries = "No. of Batteries required";
         if (!deviceData.total_battery_vol) newErrors.total_battery_vol = "Voltage required";
         if (!deviceData.loc_id) newErrors.loc_id = "Location required";
+        if (!deviceData.ch1_name) newErrors.ch1_name = "Channel 1 Name is required";
+        if (!deviceData.ch2_name) newErrors.ch2_name = "Channel 2 Name is required";
+        if (!deviceData.ch3_name) newErrors.ch3_name = "Channel 3 Name is required";
+        if (!deviceData.ch4_name) newErrors.ch4_name = "Channel 4 Name is required";
+        if (!deviceData.ch5_name) newErrors.ch5_name = "Channel 5 Name is required";
+        if (!deviceData.ch6_name) newErrors.ch6_name = "Channel 6 Name is required";
+        if (!deviceData.ch7_name) newErrors.ch7_name = "Channel 7 Name is required";
+        if (!deviceData.ch8_name) newErrors.ch8_name = "Channel 8 Name is required";
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
@@ -88,6 +96,7 @@ const DeviceEdit = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!validate()) return;
+        console.log("Submitting device data:", deviceData);
 
         try {
             const apiURL = import.meta.env.VITE_API_BASE_URL;
@@ -154,6 +163,14 @@ const DeviceEdit = () => {
                         { label: "Sim No.", name: "sim_no" },
                         { label: "No. of Batteries", name: "no_of_batteries", type: "number", required: true },
                         { label: "Total Battery Voltage", name: "total_battery_vol", type: "number", required: true },
+                        { label: "Channel 1", name: "ch1_name", required: true },
+                        { label: "Channel 2", name: "ch2_name", required: true },
+                        { label: "Channel 3", name: "ch3_name", required: true },
+                        { label: "Channel 4", name: "ch4_name", required: true },
+                        { label: "Channel 5", name: "ch5_name", required: true },
+                        { label: "Channel 6", name: "ch6_name", required: true },
+                        { label: "Channel 7", name: "ch7_name", required: true },
+                        { label: "Channel 8", name: "ch8_name", required: true },
                     ].map(({ label, name, type = "text", required, readOnly }) => (
                         <div className="mb-4" key={name}>
                             <label className="block text-sm font-bold mb-2">

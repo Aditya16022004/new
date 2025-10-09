@@ -43,6 +43,7 @@ import RegionForm from "./components/system-management/createEditRegion";
 import StateForm from "./components/system-management/createEditState";
 import CityForm from "./components/system-management/createEditCity";
 
+import BigIODeviceAddForm from "./components/deviceManagement/DeviceAddbigIo"
 
 export default function App() {
   const bgColor = "#0F172B";
@@ -76,8 +77,10 @@ export default function App() {
           <Route path="device-list" element={<DeviceList />} />
           <Route path="/device-add" element={<DeviceAdd />} />
           <Route path="/device-edit/:dev_id" element={<DeviceEdit />} />
+          <Route path="/bigio-device-add" element={<BigIODeviceAddForm />} />
 
-          <Route path="location" element={<Location />} />
+          <Route path="location" element={<ViewLocation />} />
+          <Route path="location-list" element={<Location />} />
 
           <Route
             path="Location-details/:locationId"
@@ -93,7 +96,7 @@ export default function App() {
 
           <Route path="create-location" element={<LocationForm />} />
           <Route path="edit-location/:id" element={<LocationForm />} />
-          <Route path="/location/:locationId" element={<ViewLocation />} />
+          {/* <Route path="/location/:locationId" element={<ViewLocation />} /> */}
 
           <Route path="/master/country" element={<Country />} />
           <Route path="/create-country" element={<CountryForm />} />

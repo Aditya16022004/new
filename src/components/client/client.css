@@ -568,3 +568,13 @@
     line-height: 32px !important;
   }
 }
+
+
+.sticky-header {
+  position: sticky;
+  top: var(--navbar-height);
+  z-index: 100;
+  background: #0a101f;
+  transition: all 0.3s ease;
+  padding: 1px 0px 10px 0px;
+}

@@ -27,26 +27,37 @@ const DeviceAdd = () => {
   const [totalBatteryVoltageError, setTotalBatteryVoltageError] = useState("");
 
   const [status, setStatus] = useState("true"); // default active
-  // State to store locations
   const [locations, setLocations] = useState([]);
-
-
-  // Popup
-  const [showPopup, setShowPopup] = useState(false);
-  const [popupMessage, setPopupMessage] = useState("");
-  const [popupType, setPopupType] = useState("success");
 
   const [locationId, setLocationId] = useState("");
   const [locationIdError, setLocationIdError] = useState("");
 
   const [existingDeviceIds, setExistingDeviceIds] = useState([]);
 
+  // Channels state (8 channels)
+  // const [channels, setChannels] = useState(Array.from({ length: 8 }, () => ""));
+  const [channels, setChannels] = useState([
+  "AC 1",
+  "AC 2",
+  "Light",
+  "Signage",
+  "DVR",
+  "Router",
+  "ATM",
+  "UPS"
+]);
+  const [channelErrors, setChannelErrors] = useState(Array.from({ length: 8 }, () => ""));
+
+  // Popup
+  const [showPopup, setShowPopup] = useState(false);
+  const [popupMessage, setPopupMessage] = useState("");
+  const [popupType, setPopupType] = useState("success");
+
   // Validation helpers
   const isNonEmpty = (val) => {
     if (val === null || val === undefined) return false;
     return String(val).trim().length > 0;
   };
-
 
   const validateForm = () => {
     let valid = true;
@@ -60,16 +71,6 @@ const DeviceAdd = () => {
       setDeviceIdError("Device ID is required");
       valid = false;
     } else setDeviceIdError("");
-
-    // if (!isNonEmpty(serialNo)) {
-    //   setSerialNoError("Serial No is required");
-    //   valid = false;
-    // } else setSerialNoError("");
-
-    // if (!isNonEmpty(simNo)) {
-    //   setSimNoError("Sim No is required");
-    //   valid = false;
-    // } else setSimNoError("");
 
     if (!isNonEmpty(noOfBatteries)) {
       setNoOfBatteriesError("No. of Batteries is required");
@@ -86,19 +87,30 @@ const DeviceAdd = () => {
       valid = false;
     } else setLocationIdError("");
 
+    // Validate channels
+    const newErrors = [...channelErrors];
+    channels.forEach((ch, index) => {
+      if (!isNonEmpty(ch)) {
+        newErrors[index] = `Channel ${index + 1} is required`;
+        valid = false;
+      } else {
+        newErrors[index] = "";
+      }
+    });
+    setChannelErrors(newErrors);
+
     return valid;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // run your existing validations
     if (!validateForm()) return;
 
-    // ✅ extra validation for duplicate ID
+    // Extra validation for duplicate ID
     if (existingDeviceIds.includes(deviceId.trim())) {
       setDeviceIdError("Device ID already exists");
-      return; // stop submit
+      return;
     }
 
     const deviceData = {
@@ -110,6 +122,8 @@ const DeviceAdd = () => {
       total_battery_vol: totalBatteryVoltage,
       is_active: status === "true",
       loc_id: locationId,
+      channels: channels, // array of channel values
+      device_type: "iatm",
     };
 
     try {
@@ -142,12 +156,10 @@ const DeviceAdd = () => {
     }
   };
 
-  // Fetch locations from your API
   useEffect(() => {
     const fetchLocations = async () => {
       try {
         const apiURL = import.meta.env.VITE_API_BASE_URL;
-
         const response = await axios.get(`${apiURL}/device-location`, {
           headers: {
             "Content-Type": "application/json",
@@ -155,13 +167,11 @@ const DeviceAdd = () => {
               localStorage.getItem("token") || sessionStorage.getItem("token"),
           },
         });
-        console.log("API response locations:", response.data);
-        setLocations(response.data); // response should be an array of { loc_id, loc_name }
+        setLocations(response.data);
       } catch (error) {
         console.error("Error fetching locations:", error);
       }
     };
-
     fetchLocations();
   }, []);
 
@@ -176,19 +186,14 @@ const DeviceAdd = () => {
               localStorage.getItem("token") || sessionStorage.getItem("token"),
           },
         });
-
-        // assuming response.data is an array of devices
-        const ids = response.data.map(device => device.device_id);
+        const ids = response.data.map((device) => device.device_id);
         setExistingDeviceIds(ids);
-        console.log("Fetched device IDs:", ids);
       } catch (err) {
         console.error("Error fetching device IDs:", err);
       }
     };
-
     fetchDeviceIds();
   }, []);
-
 
   return (
     <div className="flex flex-col items-start justify-start pt-4 pl-1">
@@ -203,8 +208,9 @@ const DeviceAdd = () => {
               ×
             </span>
             <div
-              className={`w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6 ${popupType === "success" ? "bg-green-500" : "bg-red-500"
-                }`}
+              className={`w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6 ${
+                popupType === "success" ? "bg-green-500" : "bg-red-500"
+              }`}
             >
               {popupType === "success" ? "✓" : "!"}
             </div>
@@ -221,20 +227,18 @@ const DeviceAdd = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Device Name */}
           <div className="mb-4">
-            <label className="block text-sm font-bold mb-2">Device Name
-              <span className="text-red-500"> *</span>
+            <label className="block text-sm font-bold mb-2">
+              Device Name <span className="text-red-500"> *</span>
             </label>
-
             <input
               type="text"
               className="bg-transparent border rounded w-full py-2 px-3"
               value={deviceName}
               onChange={(e) => {
                 setDeviceName(e.target.value);
-                if (e.target.value.trim() !== "") setDeviceNameError(""); // clear error as soon as valid
+                if (e.target.value.trim() !== "") setDeviceNameError("");
               }}
             />
-
             {deviceNameError && (
               <p className="text-red-500 text-xs">{deviceNameError}</p>
             )}
@@ -252,21 +256,20 @@ const DeviceAdd = () => {
               onChange={(e) => {
                 const value = e.target.value.trim();
                 setDeviceId(value);
-
-                // clear previous error
                 setDeviceIdError("");
-
-                if (existingDeviceIds.some(id => id.toLowerCase() === value.toLowerCase())) {
+                if (
+                  existingDeviceIds.some(
+                    (id) => id.toLowerCase() === value.toLowerCase()
+                  )
+                ) {
                   setDeviceIdError("Device ID already exists");
                 }
               }}
             />
-
             {deviceIdError && (
               <p className="text-red-500 text-xs">{deviceIdError}</p>
             )}
           </div>
-
 
           {/* Serial No */}
           <div className="mb-4">
@@ -290,12 +293,10 @@ const DeviceAdd = () => {
             />
           </div>
 
-
           {/* No. of Batteries */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">
-              No. of Batteries
-              <span className="text-red-500"> *</span>
+              No. of Batteries<span className="text-red-500"> *</span>
             </label>
             <input
               type="number"
@@ -305,7 +306,7 @@ const DeviceAdd = () => {
                 const value = Number(e.target.value);
                 if (value >= 0) {
                   setNoOfBatteries(value);
-                  setNoOfBatteriesError(""); // clear error if valid
+                  setNoOfBatteriesError("");
                 } else {
                   setNoOfBatteriesError("Value cannot be negative");
                 }
@@ -319,8 +320,7 @@ const DeviceAdd = () => {
           {/* Total Battery Voltage */}
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">
-              Total Battery Voltage
-              <span className="text-red-500"> *</span>
+              Total Battery Voltage<span className="text-red-500"> *</span>
             </label>
             <input
               type="number"
@@ -341,24 +341,30 @@ const DeviceAdd = () => {
             )}
           </div>
 
-          {/* Status */}
-          {/* <div className="mb-4">
-            <label className="block text-sm font-bold mb-2">Status
-              <span className="text-red-500"> *</span>
-            </label>
-            <select
-
-              className="bg-transparent border rounded w-full py-2 px-3"
-              style={{
-                backgroundColor: "#0f172b", // your theme background
-              }}
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
-            </select>
-          </div> */}
+          {/* Channels */}
+          {channels.map((value, index) => (
+            <div className="mb-4" key={index}>
+              <label className="block text-sm font-bold mb-2">
+                Channel {index + 1} <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                className="bg-transparent border rounded w-full py-2 px-3"
+                value={value}
+                onChange={(e) => {
+                  const newChannels = [...channels];
+                  newChannels[index] = e.target.value;
+                  setChannels(newChannels);
+                  const newErrors = [...channelErrors];
+                  newErrors[index] = "";
+                  setChannelErrors(newErrors);
+                }}
+              />
+              {channelErrors[index] && (
+                <p className="text-red-500 text-xs">{channelErrors[index]}</p>
+              )}
+            </div>
+          ))}
 
           {/* Location Id */}
           <div className="mb-4">
@@ -367,9 +373,7 @@ const DeviceAdd = () => {
             </label>
             <select
               className="w-full py-2 px-3 rounded-lg border text-white"
-              style={{
-                backgroundColor: "#0f172b", // your theme background
-              }}
+              style={{ backgroundColor: "#0f172b" }}
               value={locationId}
               onChange={(e) => {
                 setLocationId(e.target.value);
@@ -383,7 +387,7 @@ const DeviceAdd = () => {
                 <option
                   key={loc.loc_id}
                   value={loc.loc_id}
-                  className="text-white bg-[#0f172b] hover:bg-[#1a253f]"
+                  className="text-white bg-[#0f172b]"
                 >
                   {loc.loc_name}
                 </option>
@@ -393,8 +397,6 @@ const DeviceAdd = () => {
               <p className="text-red-500 text-xs mt-1">{locationIdError}</p>
             )}
           </div>
-
-
         </div>
 
         <div className="flex items-center justify-end">

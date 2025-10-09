@@ -37,7 +37,7 @@ export const routes = [
   {
     title: "Location Management",
     Icon: CiLocationOn,
-    href: "/location",
+    href: "/location-list",
   },
   {
     title: "User Management",

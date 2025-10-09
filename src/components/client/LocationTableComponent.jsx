@@ -13,7 +13,7 @@ const LocationTableComponent = ({ locations }) => {
   const navigate = useNavigate();
 
   const handleRowClick = (locId) => {
-    navigate(`/location/${locId}`); // 👈 route to ViewLocation
+    navigate("/location", { state: { locationId: locId } }); // 👈 route to ViewLocation
   };
   const options = [
     { value: "active", label: "Active" },
