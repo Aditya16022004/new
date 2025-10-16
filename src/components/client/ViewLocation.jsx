@@ -24,6 +24,24 @@ const ViewLocation = () => {
     const [devicesNeon, setDevicesNeon] = useState([]);
     const [deviceData, setDeviceData] = useState([]);
     const navigate = useNavigate();
+
+    // At the top inside your component
+const [libiDevices, setLibiDevices] = useState([
+  { id: 1, isAuto: true, isManual: false },
+  { id: 2, isAuto: false, isManual: true },
+  { id: 3, isAuto: true, isManual: false },
+]);
+
+const toggleLibi = (id, type) => {
+  setLibiDevices((prev) =>
+    prev.map((d) =>
+      d.id === id
+        ? { ...d, [type]: !d[type] }
+        : d
+    )
+  );
+};
+
     // Sample data for charts
     const powerConsumptionData = [
         { month: 'Jan', value: 45 },
@@ -76,9 +94,24 @@ const ViewLocation = () => {
 
     };
 
-    const goToNeonPage = (did) => {
-        navigate(`/neon/${encodeURIComponent(did)}`);
-    };
+   const goToNeonPage = (neon) => {
+    if (!neon || !neon.device_type) return;
+
+    switch (neon.device_type.toUpperCase()) {
+        case 'IR':
+            navigate(`/neonir/${encodeURIComponent(neon.did)}`);
+            break;
+        case 'MODBUS':
+            navigate(`/neonmodbus/${encodeURIComponent(neon.did)}`);
+            break;
+        case 'RELAY':
+            navigate(`/neonrelay/${encodeURIComponent(neon.did)}`);
+            break;
+        default:
+            navigate(`/neon/${encodeURIComponent(neon.did)}`); // fallback
+            break;
+    }
+};
 
     useEffect(() => {
         const fetchLocationDetails = async () => {
@@ -560,41 +593,43 @@ const ViewLocation = () => {
 
                             {/* Neon Devices */}
                             <br />
-                            {deviceData?.Neon?.length > 0 && (
-                                <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-9">
-                                    {deviceData.Neon.map((neon, idx) => (
-                                        <div
-                                            key={idx}
-                                            onClick={() => goToNeonPage(neon.did)}
-                                            className="bg-[#121f3d] rounded-xl p-6 min-h-[160px] max-w-sm w-full mx-auto flex flex-col justify-start cursor-pointer"
-                                        >
-                                            {/* Icon + Device Name */}
-                                            <div className="flex items-center gap-3 mb-4">
-                                                <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                                                    <Snowflake className="w-5 h-5 text-white" />
-                                                </div>
-                                                <h3 className="text-lg font-semibold">{neon.device_name}</h3>
-                                            </div>
+{deviceData?.Neon?.length > 0 && (
+  <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-6">
+    {deviceData.Neon.map((neon, idx) => (
+      <div
+        key={idx}
+          onClick={() => goToNeonPage(neon)}
+        className="bg-[#121f3d] rounded-xl p-6 min-h-[160px] cursor-pointer hover:bg-[#1e293b] transition-colors flex flex-col justify-start"
+      >
+        {/* Icon + Device Name */}
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+            <Snowflake className="w-5 h-5 text-white" />
+          </div>
+          <h3 className="text-lg font-semibold">{neon.device_name}</h3>
+        </div>
 
-                                            {/* Details */}
-                                            <div className="space-y-2 text-sm">
-                                                <div className="flex justify-between">
-                                                    <span className="text-gray-400">Current Temp:</span>
-                                                    <span className="text-blue-400 font-medium">{neon.tempip ?? '-'}°C</span>
-                                                </div>
-                                                <div className="flex justify-between">
-                                                    <span className="text-gray-400">Set Temp:</span>
-                                                    <span className="text-yellow-400 font-medium">{neon.mantemp ?? '-'}°C</span>
-                                                </div>
-                                                <div className="flex justify-between">
-                                                    <span className="text-gray-400">AC Make:</span>
-                                                    <span className="text-green-400 font-medium">{neon.remote_make ?? '-'}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
+        {/* Device Details */}
+        <div className="space-y-2 text-sm">
+          <div className="flex justify-between">
+            <span className="text-gray-400">Current Temp:</span>
+            <span className="text-blue-400 font-medium">{neon.tempip ?? '-' }°C</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-400">Set Temp:</span>
+            <span className="text-yellow-400 font-medium">{neon.mantemp ?? '-' }°C</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-400">AC Make:</span>
+            <span className="text-green-400 font-medium">{neon.remote_make ?? '-'}</span>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+)}
+
+
                         </TabPanel>
                     </div>
                 </Tabs>

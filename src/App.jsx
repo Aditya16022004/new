@@ -46,7 +46,7 @@ import StateForm from "./components/system-management/createEditState";
 import CityForm from "./components/system-management/createEditCity";
 
 
-import LibiDeviceCard from "./components/client/Libi";
+// import LibiDeviceCard from "./components/client/Libi";
 import DeviceIATMForm from "./components/deviceManagement/CreateEditIATM";
 import BigIODeviceForm from "./components/deviceManagement/CreateEditBigIo";
 import NeonDeviceForm from "./components/deviceManagement/CreateEditNeon";
@@ -128,7 +128,7 @@ export default function App() {
           <Route path="Neonir/:did" element={<Neonir />} />
           <Route path="neonmodbus/:did" element={<Neonmodbus />} />
           <Route path="neonrelay/:did" element={<Neonrelay />} />
-          <Route path="libi/:did" element={<LibiDeviceCard />} />
+          
 
         </Route>
       </Routes>
