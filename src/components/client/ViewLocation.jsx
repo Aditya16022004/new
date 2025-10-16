@@ -593,6 +593,7 @@ const toggleLibi = (id, type) => {
 
                             {/* Neon Devices */}
                             <br />
+<<<<<<< HEAD
 {deviceData?.Neon?.length > 0 && (
   <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-6">
     {deviceData.Neon.map((neon, idx) => (
@@ -630,6 +631,43 @@ const toggleLibi = (id, type) => {
 )}
 
 
+=======
+                            {deviceData?.Neon?.length > 0 && (
+                                <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-9">
+                                    {deviceData.Neon.map((neon, idx) => (
+                                        <div
+                                            key={idx}
+                                            onClick={() => goToNeonPage(neon.did)}
+                                            className="bg-[#121f3d] rounded-xl p-6 min-h-[160px] max-w-sm w-full mx-auto flex flex-col justify-start cursor-pointer"
+                                        >
+                                            {/* Icon + Device Name */}
+                                            <div className="flex items-center gap-3 mb-4">
+                                                <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                                                    <Snowflake className="w-5 h-5 text-white" />
+                                                </div>
+                                                <h3 className="text-lg font-semibold">{neon.device_name}</h3>
+                                            </div>
+
+                                            {/* Details */}
+                                            <div className="space-y-2 text-sm">
+                                                <div className="flex justify-between">
+                                                    <span className="text-gray-400">Current Temp:</span>
+                                                    <span className="text-blue-400 font-medium">{neon.tempip ?? '-'}°C</span>
+                                                </div>
+                                                <div className="flex justify-between">
+                                                    <span className="text-gray-400">Set Temp:</span>
+                                                    <span className="text-yellow-400 font-medium">{neon.mantemp ?? '-'}°C</span>
+                                                </div>
+                                                <div className="flex justify-between">
+                                                    <span className="text-gray-400">AC Make:</span>
+                                                    <span className="text-green-400 font-medium">{neon.remote_make ?? '-'}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+>>>>>>> 2f8cbd800585126a182a5562cea324440da946df
                         </TabPanel>
                     </div>
                 </Tabs>
