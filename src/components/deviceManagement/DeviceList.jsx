@@ -6,8 +6,6 @@ import { IoFilter } from "react-icons/io5";
 import { TfiControlSkipBackward, TfiControlSkipForward } from "react-icons/tfi";
 import { useNavigate } from "react-router-dom";
 import SuccessPopup from "../system-management/successPopUP";
-import { Tabs, TabList, Tab, TabPanel } from "react-tabs";
-import "react-tabs/style/react-tabs.css";
 import "./device.css";
 
 const DeviceList = () => {
@@ -23,11 +21,7 @@ const DeviceList = () => {
   const [selectedDevice, setSelectedDevice] = useState(null);
   const [showDeleteSuccessPopup, setShowDeleteSuccessPopup] = useState(false);
 
-<<<<<<< HEAD
   const navigate = useNavigate();
-=======
-  const [activeTab, setActiveTab] = useState("iatm");
->>>>>>> 2f8cbd800585126a182a5562cea324440da946df
   const dropdownRef = useRef(null);
 
   const options = [
@@ -36,7 +30,6 @@ const DeviceList = () => {
     { value: "inactive", label: "Inactive" },
   ];
 
-<<<<<<< HEAD
   const apiURL = import.meta.env.VITE_API_BASE_URL;
   const token = localStorage.getItem("token") || sessionStorage.getItem("token");
 
@@ -60,47 +53,6 @@ const DeviceList = () => {
         case "neon":
           setDevices(res.data.neon_devices || []);
           break;
-=======
-  // ✅ Fetch devices
-  const fetchDevices = async (tab = "iatm") => {
-    try {
-      const apiURL = import.meta.env.VITE_API_BASE_URL;
-      const res = await axios.get(`${apiURL}/deviceManagement`, {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization:
-            localStorage.getItem("token") || sessionStorage.getItem("token"),
-        },
-      });
-
-      if (tab === "iatm") {
-        setDevices(res.data.iatm_devices);
-      } else if (tab === "bigio") {
-        setDevices(res.data.bigio_devices);
-      } else if (tab === "izion") {
-        setDevices([
-          {
-            device_name: "Izion Device A",
-            device_id: "IZ100",
-            loc_id: 201,
-            serial_no: "IZ-SN-A",
-            sim_no: "IZ-SIM-A",
-            no_of_batteries: 3,
-            total_battery_vol: 18,
-            is_active: true,
-          },
-          {
-            device_name: "Izion Device B",
-            device_id: "IZ200",
-            loc_id: 202,
-            serial_no: "IZ-SN-B",
-            sim_no: "IZ-SIM-B",
-            no_of_batteries: 6,
-            total_battery_vol: 36,
-            is_active: true,
-          },
-        ]);
->>>>>>> 2f8cbd800585126a182a5562cea324440da946df
       }
     } catch (err) {
       console.error("Error fetching devices:", err);
@@ -112,67 +64,7 @@ const DeviceList = () => {
     fetchDevices(activeTab);
   }, [activeTab]);
 
-<<<<<<< HEAD
   // --- Filter & Search ---
-=======
-  const toggleDropdown = (rowKey, e) => {
-    e.stopPropagation();
-    setDropdownOpen(dropdownOpen === rowKey ? null : rowKey);
-  };
-
-  const handleEdit = (dev_id, e) => {
-    e.stopPropagation();
-    navigate(`/device-edit/${dev_id}`);
-  };
-
-  const handleDeleteClick = (dev_id, e) => {
-    e.stopPropagation();
-    setSelectedDevice(dev_id);
-    setDeleteModalOpen(true);
-  };
-
-  const confirmDeleteDevice = async () => {
-    try {
-      const apiURL = import.meta.env.VITE_API_BASE_URL;
-      const response = await fetch(
-        `${apiURL}/deviceManagement2/${selectedDevice}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization:
-              localStorage.getItem("token") || sessionStorage.getItem("token"),
-          },
-        }
-      );
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error || "Failed to delete device");
-
-      setShowDeleteSuccessPopup(true);
-      setDevices((prev) => prev.filter((d) => d.dev_id !== selectedDevice));
-    } catch (err) {
-      console.error("Delete failed:", err.message);
-      alert("An error occurred: " + err.message);
-    } finally {
-      setDeleteModalOpen(false);
-      setSelectedDevice(null);
-    }
-  };
-
-  const handleSelect = (option) => {
-    setSelectedOption(option.value);
-    setIsOpen(false);
-    setCurrentPage(1);
-  };
-
-  const resetFilters = () => {
-    setSelectedOption("");
-    setSearchQuery("");
-    setIsOpen(false);
-    setCurrentPage(1);
-  };
-
->>>>>>> 2f8cbd800585126a182a5562cea324440da946df
   const filteredDevices = devices.filter((device) => {
     const query = searchQuery.toLowerCase();
     const matchesSearch =
@@ -186,17 +78,13 @@ const DeviceList = () => {
     return matchesSearch && matchesStatus;
   });
 
-<<<<<<< HEAD
   // --- Pagination ---
-=======
->>>>>>> 2f8cbd800585126a182a5562cea324440da946df
   const totalPages = Math.ceil(filteredDevices.length / itemsPerPage);
   const paginatedDevices = filteredDevices.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
 
-<<<<<<< HEAD
   // --- Handlers ---
   const handleAddDevice = () => {
     if (activeTab === "iatm") navigate("/device-add");
@@ -348,11 +236,6 @@ const getRowValues = (device) => {
 
 
   const getStatusColor = (isActive) => (isActive ? "#10B981" : "#EF4444");
-=======
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery]);
->>>>>>> 2f8cbd800585126a182a5562cea324440da946df
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -369,157 +252,7 @@ const getRowValues = (device) => {
     setCurrentPage(1);
   };
 
-  const renderDeviceTable = () => (
-    <div className="overflow-visible relative">
-      <table className="table-auto w-full min-w-full">
-        <thead className="border-separate border-spacing-x-5 border-spacing-y-2 bg-[#0f172b] text-white">
-          <tr>
-            <th className="px-4 py-2 text-left">Device Name</th>
-            <th className="px-4 py-2 text-left">Device ID</th>
-            <th className="px-4 py-2 text-left">Location ID</th>
-            <th className="px-4 py-2 text-left">Serial No</th>
-            <th className="px-4 py-2 text-left">Sim No</th>
-            {activeTab !== "bigio" && (
-              <th className="px-4 py-2 text-left">Batteries</th>
-            )}
-            {activeTab !== "bigio" && (
-              <th className="px-4 py-2 text-left">Total Voltage</th>
-            )}
-            <th className="px-4 py-2 text-left">Status</th>
-            <th className="px-4 py-2 text-left">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {paginatedDevices.length > 0 ? (
-            paginatedDevices.map((device, index) => {
-              const rowKey = `device-${index}`;
-              return (
-                <tr
-                  key={rowKey}
-                  className="text-sm border-b border-gray-600 hover:bg-[#1a253f] text-white"
-                >
-                  <td className="px-4 py-2">{device.device_name}</td>
-                  <td className="px-4 py-2">{device.device_id}</td>
-                  <td className="px-4 py-2">{device.loc_id}</td>
-                  <td className="px-4 py-2">{device.serial_no}</td>
-                  <td className="px-4 py-2">{device.sim_no}</td>
-                  {activeTab !== "bigio" && (
-                    <td className="px-4 py-2">{device.no_of_batteries}</td>
-                  )}
-                  {activeTab !== "bigio" && (
-                    <td className="px-4 py-2">{device.total_battery_vol}</td>
-                  )}
-                  <td className="px-4 py-2">
-                    <span
-                      style={{
-                        color: getStatusColor(device.is_active),
-                        fontWeight: "500",
-                      }}
-                    >
-                      {device.is_active ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2 relative">
-                    <FaEllipsisV
-                      className="cursor-pointer"
-                      onClick={(e) => toggleDropdown(rowKey, e)}
-                    />
-                    {dropdownOpen === rowKey && (
-                      <div
-                        className="absolute right-0 mt-2 w-32 bg-[#0f172b] rounded-md shadow-lg z-10"
-                        ref={dropdownRef}
-                      >
-                        <div
-                          className="flex items-center justify-between py-2 px-4 hover:bg-[#1a253f] cursor-pointer rounded-md"
-                          onClick={(e) => handleEdit(device.dev_id, e)}
-                        >
-                          Edit <FaPencilAlt className="ml-2" />
-                        </div>
-                        <div
-                          className="flex items-center justify-between py-2 px-4 hover:bg-[#1a253f] cursor-pointer rounded-md"
-                          onClick={(e) => handleDeleteClick(device.dev_id, e)}
-                        >
-                          Delete <FaTrash className="ml-2" />
-                        </div>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              );
-            })
-          ) : (
-            <tr>
-              <td colSpan="9" className="text-center text-gray-400 p-4">
-                {searchQuery || selectedOption
-                  ? "No devices found matching your search criteria"
-                  : "No devices found"}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-
-      {/* Pagination */}
-      <div className="flex justify-between items-center mt-4 text-white">
-        <div className="flex items-center gap-4">
-          <span>Items per page:</span>
-          <select
-            value={itemsPerPage}
-            onChange={(e) => {
-              setItemsPerPage(Number(e.target.value));
-              setCurrentPage(1);
-            }}
-            className="bg-[#0f172b] border border-gray-600 rounded px-2 py-1"
-          >
-            {[5, 10, 25, 50].map((num) => (
-              <option key={num} value={num}>
-                {num}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <span>
-            Page {currentPage} of {totalPages || 1}
-          </span>
-          <button
-            onClick={() => setCurrentPage(1)}
-            disabled={currentPage === 1}
-            className="disabled:opacity-50"
-          >
-            <TfiControlSkipBackward />
-          </button>
-          <button
-            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-            disabled={currentPage === 1}
-            className="disabled:opacity-50"
-          >
-            <IoIosArrowBack />
-          </button>
-          <button
-            onClick={() =>
-              setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-            }
-            disabled={currentPage === totalPages}
-            className="disabled:opacity-50"
-          >
-            <IoIosArrowForward />
-          </button>
-          <button
-            onClick={() => setCurrentPage(totalPages)}
-            disabled={currentPage === totalPages}
-            className="disabled:opacity-50"
-          >
-            <TfiControlSkipForward />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-
   return (
-<<<<<<< HEAD
     <div className="flex-1 overflow-visible p-3 w-full text-white">
       {/* Tabs */}
       <div className="flex gap-6 border-b border-gray-700 mb-4">
@@ -653,34 +386,6 @@ const getRowValues = (device) => {
           </div>
         </div>
       </div>
-=======
-    <div className="flex-1 overflow-visible p-3 w-full">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Device Management</h1>
-        <h4 className="text-xs md:text-sm pt-1 text-gray-400">Device List /</h4>
-      </div>
-
-      {/* Tabs like ClientDetails */}
-      <Tabs
-        selectedIndex={["iatm", "bigio", "izion"].indexOf(activeTab)}
-        onSelect={(index) => {
-          const newTab = ["iatm", "bigio", "izion"][index];
-          setActiveTab(newTab);
-          setCurrentPage(1);
-          fetchDevices(newTab);
-        }}
-      >
-        <TabList>
-          <Tab>iATM</Tab>
-          <Tab>BigIO</Tab>
-          <Tab>Izion</Tab>
-        </TabList>
-
-        <TabPanel>{renderDeviceTable()}</TabPanel>
-        <TabPanel>{renderDeviceTable()}</TabPanel>
-        <TabPanel>{renderDeviceTable()}</TabPanel>
-      </Tabs>
->>>>>>> 2f8cbd800585126a182a5562cea324440da946df
 
       {/* Delete modal */}
       {deleteModalOpen && (

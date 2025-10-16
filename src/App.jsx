@@ -81,7 +81,7 @@ export default function App() {
           <Route path="alert" element={<Alert />} />
           {/* <Route path="device-list" element={<Devicelist />} /> */}
           <Route path="device-list" element={<DeviceList />} />
-<<<<<<< HEAD
+          
           <Route path="/device-add" element={<DeviceIATMForm />} />
           <Route path="/device-edit/:dev_id" element={<DeviceIATMForm />} />
           <Route path="/bigio-device-edit/:dev_id" element={<BigIODeviceForm />} />
@@ -91,7 +91,6 @@ export default function App() {
           <Route path="location" element={<ViewLocation />} />
           <Route path="location-list" element={<Location />} />
      
-=======
           <Route path="/device-add" element={<DeviceAdd />} />
           <Route path="/device-edit/:dev_id" element={<DeviceEdit />} />
           <Route path="/bigio-device-add" element={<BigIODeviceAddForm />} />
@@ -99,7 +98,6 @@ export default function App() {
           <Route path="location" element={<ViewLocation />} />
           <Route path="location-list" element={<Location />} />
 
->>>>>>> 2f8cbd800585126a182a5562cea324440da946df
           <Route
             path="Location-details/:locationId"
             element={<LocationDetails />}
