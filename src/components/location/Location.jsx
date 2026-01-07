@@ -6,9 +6,12 @@ import { FaEllipsisV, FaTrash, FaPencilAlt } from "react-icons/fa";
 import { TfiControlSkipForward, TfiControlSkipBackward } from "react-icons/tfi";
 import { IoIosArrowForward, IoIosArrowBack } from "react-icons/io";
 import Dropdown from "../Dropdown/Dropdown";
-import useAuthFetch from '../hooks/useAuthFetch';
-const Location = () => {
+import useAuthFetch from "../hooks/useAuthFetch";
+import { useTheme } from "../../context/ThemeContext";
+const Location = ({ hideActions = false }) => {
   const navigate = useNavigate();
+  const { isDark } = useTheme();
+  const isDarkMode = isDark;
   const authFetch = useAuthFetch();
   const [locations, setLocations] = useState([]);
   const [dropdownOpen, setDropdownOpen] = useState(null);
@@ -52,7 +55,7 @@ const Location = () => {
   }, []);
  
   const handleRowClick = (id) => {
-    navigate(`/location-details/${id}`);
+    navigate("/location", { state: { locationId: id } });
   };
  
   const handleEdit = (id, e) => {
@@ -124,37 +127,46 @@ console.log("Delete response:", res);
   return (
     <div className="flex flex-col items-start justify-start p-3 pt-4 pl-1 2xl:gap-2 2xl:pt-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between w-full pb-4 pr-3 space-y-4 md:space-y-0">
-        <div>
-          <h1 className="font-bold text-xl md:text-2xl 2xl:text-3xl pl-3">Location Master</h1>
-          <h4 className="text-xs md:text-sm pl-3">Location list /</h4>
-        </div>
- 
-        {/* Search / Filter / Add */}
-        <div className="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-2 w-full md:w-auto px-3">
-          <div className="relative w-full md:w-auto flex items-center">
-            <input
-              type="text"
-              placeholder="Search Location..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-3 py-2 pr-12 border border-gray-300 bg-transparent rounded-md focus:outline-none focus:ring-1"
-              style={{ paddingRight: "3rem" }}
-            />
-            <lord-icon
-              src="https://cdn.lordicon.com/pagmnkiz.json"
-              trigger="hover"
-              colors="primary:#ffffff,secondary:#9ce5f4"
-              style={{
-                width: "30px",
-                height: "30px",
-                position: "absolute",
-                right: "0",
-                margin: "10px",
-                cursor: "pointer",
-              }}
-            ></lord-icon>
+      {!hideActions && (
+        <div className="flex flex-col md:flex-row justify-between w-full pb-4 pr-3 space-y-4 md:space-y-0">
+          <div>
+            <h1 className={`font-bold text-xl md:text-2xl 2xl:text-3xl pl-3 ${isDarkMode ? "text-white" : "text-gray-900"}`}>Location Master</h1>
+            <h4 className={`text-xs md:text-sm pl-3 ${isDarkMode ? "text-slate-400" : "text-gray-500"}`}>Location list /</h4>
           </div>
+ 
+          {/* Search / Filter / Add */}
+          <div className="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-2 w-full md:w-auto px-3">
+            <div className="relative w-full md:w-auto flex items-center">
+              <input
+                type="text"
+                placeholder="Search Location..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className={`w-full px-3 py-2 pr-12 border rounded-md focus:outline-none focus:ring-1 ${
+                  isDarkMode
+                    ? "border-slate-600 bg-[#020617] text-slate-100 placeholder-slate-500 focus:ring-slate-500"
+                    : "border-gray-300 bg-white text-gray-900 placeholder-gray-400 focus:ring-indigo-500"
+                }`}
+                style={{ paddingRight: "3rem" }}
+              />
+              <lord-icon
+                src="https://cdn.lordicon.com/pagmnkiz.json"
+                trigger="hover"
+                colors={
+                  isDarkMode
+                    ? "primary:#ffffff,secondary:#9ce5f4"
+                    : "primary:#4b5563,secondary:#6366f1"
+                }
+                style={{
+                  width: "30px",
+                  height: "30px",
+                  position: "absolute",
+                  right: "0",
+                  margin: "10px",
+                  cursor: "pointer",
+                }}
+              ></lord-icon>
+            </div>
  
           {/* <select
             className="appearance-none px-3 py-2 pr-10 border bg-[#0a101f] text-white border-gray-300 rounded-md focus:outline-none focus:ring-1"
@@ -166,7 +178,11 @@ console.log("Delete response:", res);
           <IoFilter className="absolute right-3 top-[50%] transform -translate-y-1/2 text-white" /> */}
           <div className="relative w-full md:w-auto flex items-center">
             <select
-              className="appearance-none px-3 py-2 pr-10 border bg-[#0a101f] text-white border-gray-300 rounded-md focus:outline-none focus:ring-1"
+              className={`appearance-none px-3 py-2 pr-10 border rounded-md focus:outline-none focus:ring-1 ${
+                isDarkMode
+                  ? "bg-[#020617] text-slate-100 border-slate-600 focus:ring-slate-500"
+                  : "bg-white text-gray-900 border-gray-300 focus:ring-indigo-500"
+              }`}
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
             >
@@ -174,7 +190,11 @@ console.log("Delete response:", res);
               <option value="Active">Active</option>
               <option value="Inactive">Inactive</option>
             </select>
-            <IoFilter className="absolute right-3 top-[50%] transform -translate-y-1/2 text-white pointer-events-none" />
+            <IoFilter
+              className={`absolute right-3 top-[50%] transform -translate-y-1/2 pointer-events-none ${
+                isDarkMode ? "text-slate-300" : "text-gray-500"
+              }`}
+            />
           </div>
  
           <button
@@ -185,31 +205,85 @@ console.log("Delete response:", res);
           </button>
         </div>
       </div>
+      )}
+
+      {/* Search bar for dashboard view */}
+      {hideActions && (
+        <div className="w-full pb-4 pr-3 px-3">
+          <div className="relative w-full flex items-center">
+            <input
+              type="text"
+              placeholder="Search Location..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className={`w-full px-3 py-2 pr-12 border rounded-md focus:outline-none focus:ring-1 ${
+                isDarkMode
+                  ? "border-slate-600 bg-[#020617] text-slate-100 placeholder-slate-500 focus:ring-slate-500"
+                  : "border-gray-300 bg-white text-gray-900 placeholder-gray-400 focus:ring-indigo-500"
+              }`}
+              style={{ paddingRight: "3rem" }}
+            />
+            <lord-icon
+              src="https://cdn.lordicon.com/pagmnkiz.json"
+              trigger="hover"
+              colors={
+                isDarkMode
+                  ? "primary:#ffffff,secondary:#9ce5f4"
+                  : "primary:#4b5563,secondary:#6366f1"
+              }
+              style={{
+                width: "30px",
+                height: "30px",
+                position: "absolute",
+                right: "0",
+                margin: "10px",
+                cursor: "pointer",
+              }}
+            ></lord-icon>
+          </div>
+        </div>
+      )}
  
       {/* Table */}
       <div className="flex-1 overflow-visible p-3 w-full">
-        <div className="overflow-visible relative">
+        <div
+          className={`overflow-visible relative rounded-lg border shadow-sm ${
+            isDarkMode ? "bg-[#020617] border-slate-700" : "bg-white border-gray-200"
+          }`}
+        >
           {loading ? (
             <div className="flex items-center justify-center h-[50vh] w-full">Loading...</div>
           ) : error ? (
             <div className="text-red-500 text-center">{error}</div>
           ) : (
             <table className="table-auto w-full min-w-full">
-              <thead className="border-separate border-spacing-x-5 border-spacing-y-4 bg-[#0f172b] select-none">
+              <thead
+                className={`border-separate border-spacing-x-5 border-spacing-y-4 select-none ${
+                  isDarkMode ? "bg-[#0f172b] text-white" : "bg-gray-100 text-gray-900"
+                }`}
+              >
                 <tr>
-                  <th className="px-4 py-2 text-left">Location Name</th>
-                  <th className="px-4 py-2 text-left">Branch Code</th>
-                  <th className="px-4 py-2 text-left">Country</th>
+                  <th className={`px-4 py-3 text-left font-semibold ${isDarkMode ? "text-white" : "text-gray-900"}`}>Location Name</th>
+                  <th className={`px-4 py-3 text-left font-semibold ${isDarkMode ? "text-white" : "text-gray-900"}`}>Branch Code</th>
+                  <th className={`px-4 py-3 text-left font-semibold ${isDarkMode ? "text-white" : "text-gray-900"}`}>Country</th>
  
                   {/* Region Header with Filter Icon */}
-                  <th className="px-4 py-2 text-left relative">
+                  <th className={`px-4 py-3 text-left relative font-semibold ${isDarkMode ? "text-white" : "text-gray-900"}`}>
                     Region
                     <IoFilter
-                      className="inline ml-2 text-gray-400 cursor-pointer"
+                      className={`inline ml-2 cursor-pointer ${
+                        isDarkMode ? "text-gray-400" : "text-gray-500"
+                      }`}
                       onClick={() => setShowRegionFilter(!showRegionFilter)}
                     />
                     {showRegionFilter && (
-                      <div className="absolute top-full mt-1 left-0 bg-white text-black rounded shadow-md z-20">
+                      <div
+                        className={`absolute top-full mt-1 left-0 rounded-md shadow-lg z-20 border ${
+                          isDarkMode
+                            ? "bg-[#0f172b] text-slate-100 border-slate-700"
+                            : "bg-white text-gray-900 border-gray-200"
+                        }`}
+                      >
                         <div className="max-h-40 overflow-y-auto p-2">
                           {[...new Set(locations.map(loc => loc.region_name))].map((region, i) => (
                             <div
@@ -218,13 +292,21 @@ console.log("Delete response:", res);
                                 setSelectedRegion(region);
                                 setShowRegionFilter(false);
                               }}
-                              className="cursor-pointer hover:bg-gray-200 px-2 py-1"
+                              className={`cursor-pointer px-2 py-1 rounded ${
+                                isDarkMode
+                                  ? "hover:bg-slate-800 text-slate-200"
+                                  : "hover:bg-gray-100 text-gray-700"
+                              }`}
                             >
                               {region}
                             </div>
                           ))}
                           <div
-                            className="text-red-500 text-sm mt-1 cursor-pointer"
+                            className={`text-sm mt-1 cursor-pointer px-2 py-1 rounded ${
+                              isDarkMode
+                                ? "text-red-400 hover:bg-slate-800"
+                                : "text-red-600 hover:bg-gray-100"
+                            }`}
                             onClick={() => {
                               setSelectedRegion("");
                               setShowRegionFilter(false);
@@ -238,14 +320,22 @@ console.log("Delete response:", res);
                   </th>
  
                   {/* State Header with Filter Icon */}
-                  <th className="px-4 py-2 text-left relative">
+                  <th className={`px-4 py-3 text-left relative font-semibold ${isDarkMode ? "text-white" : "text-gray-900"}`}>
                     State
                     <IoFilter
-                      className="inline ml-2 text-gray-400 cursor-pointer"
+                      className={`inline ml-2 cursor-pointer ${
+                        isDarkMode ? "text-gray-400" : "text-gray-500"
+                      }`}
                       onClick={() => setShowStateFilter(!showStateFilter)}
                     />
                     {showStateFilter && (
-                      <div className="absolute top-full mt-1 left-0 bg-white text-black rounded shadow-md z-20">
+                      <div
+                        className={`absolute top-full mt-1 left-0 rounded-md shadow-lg z-20 border ${
+                          isDarkMode
+                            ? "bg-[#0f172b] text-slate-100 border-slate-700"
+                            : "bg-white text-gray-900 border-gray-200"
+                        }`}
+                      >
                         <div className="max-h-40 overflow-y-auto p-2">
                           {[...new Set(locations.map(loc => loc.state_name))].map((state, i) => (
                             <div
@@ -254,13 +344,21 @@ console.log("Delete response:", res);
                                 setSelectedState(state);
                                 setShowStateFilter(false);
                               }}
-                              className="cursor-pointer hover:bg-gray-200 px-2 py-1"
+                              className={`cursor-pointer px-2 py-1 rounded ${
+                                isDarkMode
+                                  ? "hover:bg-slate-800 text-slate-200"
+                                  : "hover:bg-gray-100 text-gray-700"
+                              }`}
                             >
                               {state}
                             </div>
                           ))}
                           <div
-                            className="text-red-500 text-sm mt-1 cursor-pointer"
+                            className={`text-sm mt-1 cursor-pointer px-2 py-1 rounded ${
+                              isDarkMode
+                                ? "text-red-400 hover:bg-slate-800"
+                                : "text-red-600 hover:bg-gray-100"
+                            }`}
                             onClick={() => {
                               setSelectedState("");
                               setShowStateFilter(false);
@@ -274,14 +372,22 @@ console.log("Delete response:", res);
                   </th>
  
                   {/* City Header with Filter Icon */}
-                  <th className="px-4 py-2 text-left relative">
+                  <th className={`px-4 py-3 text-left relative font-semibold ${isDarkMode ? "text-white" : "text-gray-900"}`}>
                     City
                     <IoFilter
-                      className="inline ml-2 text-gray-400 cursor-pointer"
+                      className={`inline ml-2 cursor-pointer ${
+                        isDarkMode ? "text-gray-400" : "text-gray-500"
+                      }`}
                       onClick={() => setShowCityFilter(!showCityFilter)}
                     />
                     {showCityFilter && (
-                      <div className="absolute top-full mt-1 left-0 bg-white text-black rounded shadow-md z-20">
+                      <div
+                        className={`absolute top-full mt-1 left-0 rounded-md shadow-lg z-20 border ${
+                          isDarkMode
+                            ? "bg-[#0f172b] text-slate-100 border-slate-700"
+                            : "bg-white text-gray-900 border-gray-200"
+                        }`}
+                      >
                         <div className="max-h-40 overflow-y-auto p-2">
                           {[...new Set(locations.map(loc => loc.city_name))].map((city, i) => (
                             <div
@@ -290,13 +396,21 @@ console.log("Delete response:", res);
                                 setSelectedCity(city);
                                 setShowCityFilter(false);
                               }}
-                              className="cursor-pointer hover:bg-gray-200 px-2 py-1"
+                              className={`cursor-pointer px-2 py-1 rounded ${
+                                isDarkMode
+                                  ? "hover:bg-slate-800 text-slate-200"
+                                  : "hover:bg-gray-100 text-gray-700"
+                              }`}
                             >
                               {city}
                             </div>
                           ))}
                           <div
-                            className="text-red-500 text-sm mt-1 cursor-pointer"
+                            className={`text-sm mt-1 cursor-pointer px-2 py-1 rounded ${
+                              isDarkMode
+                                ? "text-red-400 hover:bg-slate-800"
+                                : "text-red-600 hover:bg-gray-100"
+                            }`}
                             onClick={() => {
                               setSelectedCity("");
                               setShowCityFilter(false);
@@ -309,8 +423,8 @@ console.log("Delete response:", res);
                     )}
                   </th>
  
-                  <th className="px-4 py-2 text-left">Status</th>
-                  <th className="px-4 py-2 text-left">Actions</th>
+                  <th className={`px-4 py-3 text-left font-semibold ${isDarkMode ? "text-white" : "text-gray-900"}`}>Status</th>
+                  {!hideActions && <th className={`px-4 py-3 text-left font-semibold ${isDarkMode ? "text-white" : "text-gray-900"}`}>Actions</th>}
                 </tr>
               </thead>
  
@@ -318,53 +432,86 @@ console.log("Delete response:", res);
                 {paginatedLocations.map((location, index) => (
                   <tr
                     key={location.loc_id}
-                    className="text-sm border-b border-gray-600 cursor-default hover:bg-[#1a253f]"
+                    className={`text-sm border-b cursor-pointer transition-colors ${
+                      isDarkMode
+                        ? "border-slate-800 hover:bg-slate-900 text-slate-200 bg-[#0f172b]"
+                        : index % 2 === 0
+                        ? "border-gray-200 hover:bg-gray-50 text-gray-900 bg-white"
+                        : "border-gray-200 hover:bg-gray-50 text-gray-900 bg-gray-50"
+                    }`}
+                    onClick={() => handleRowClick(location.loc_id)}
                   >
-                    <td className="px-4 py-2">{location.loc_name || "—"}</td>
-                    <td className="px-4 py-2">{location.branch_code || "—"}</td>
-                    <td className="px-4 py-2">{location.country_name || "—"}</td>
-                    <td className="px-4 py-2">{location.region_name || "—"}</td>
-                    <td className="px-4 py-2">{location.state_name || "—"}</td>
-                    <td className="px-4 py-2">{location.city_name || "—"}</td>
-                    <td className="px-4 py-2">{location.is_active ? "Active" : "Inactive"}</td>
-                    <td className="px-4 py-2 relative">
-                      <FaEllipsisV onClick={(e) => toggleDropdown(index, e)} className="cursor-pointer" />
-                      {dropdownOpen === index && (
-                        <div
-                          className="absolute right-0 mt-2 w-32 bg-[#0f172b] rounded-md shadow-lg z-10"
-                          onClick={(e) => e.stopPropagation()} // 🛑 Add this line
-                        >
-                          <div
-                            className="py-2 px-4 hover:bg-[#1a253f] cursor-pointer flex justify-between"
-                            onClick={(e) => handleEdit(location.loc_id, e)}
-                          >
-                            Edit <FaPencilAlt />
-                          </div>
-                          <div
-                            className="py-2 px-4 hover:bg-[#1a253f] cursor-pointer flex justify-between"
-                            onClick={(e) => handleDelete(location.loc_id, e)} // ✅ Corrected
-                          >
-                            Delete <FaTrash />
-                          </div>
- 
-                        </div>
-                      )}
- 
+                    <td className={`px-4 py-3 ${isDarkMode ? "text-slate-200" : "text-gray-900"}`}>{location.loc_name || "—"}</td>
+                    <td className={`px-4 py-3 ${isDarkMode ? "text-slate-200" : "text-gray-900"}`}>{location.branch_code || "—"}</td>
+                    <td className={`px-4 py-3 ${isDarkMode ? "text-slate-200" : "text-gray-900"}`}>{location.country_name || "—"}</td>
+                    <td className={`px-4 py-3 ${isDarkMode ? "text-slate-200" : "text-gray-900"}`}>{location.region_name || "—"}</td>
+                    <td className={`px-4 py-3 ${isDarkMode ? "text-slate-200" : "text-gray-900"}`}>{location.state_name || "—"}</td>
+                    <td className={`px-4 py-3 ${isDarkMode ? "text-slate-200" : "text-gray-900"}`}>{location.city_name || "—"}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                          location.is_active
+                            ? isDarkMode
+                              ? "bg-emerald-900/60 text-emerald-300"
+                              : "bg-emerald-50 text-emerald-700 border border-emerald-100"
+                            : isDarkMode
+                              ? "bg-slate-800 text-slate-300"
+                              : "bg-gray-50 text-gray-600 border border-gray-200"
+                        }`}
+                      >
+                        {location.is_active ? "Active" : "Inactive"}
+                      </span>
                     </td>
+                    {!hideActions && (
+                      <td className={`px-4 py-3 relative ${isDarkMode ? "text-slate-200" : "text-gray-900"}`}>
+                        <FaEllipsisV onClick={(e) => toggleDropdown(index, e)} className={`cursor-pointer ${isDarkMode ? "text-slate-300" : "text-gray-600"}`} />
+                        {dropdownOpen === index && (
+                          <div
+                            className={`absolute right-0 mt-2 w-32 rounded-md shadow-lg z-10 ${
+                              isDarkMode ? "bg-[#0f172b]" : "bg-white border border-gray-200"
+                            }`}
+                            onClick={(e) => e.stopPropagation()} // 🛑 Add this line
+                          >
+                            <div
+                              className={`py-2 px-4 cursor-pointer flex justify-between items-center gap-2 ${
+                                isDarkMode
+                                  ? "hover:bg-[#1a253f] text-slate-200"
+                                  : "hover:bg-gray-100 text-gray-700"
+                              }`}
+                              onClick={(e) => handleEdit(location.loc_id, e)}
+                            >
+                              <span>Edit</span> <FaPencilAlt className={isDarkMode ? "text-slate-300" : "text-gray-600"} />
+                            </div>
+                            <div
+                              className={`py-2 px-4 cursor-pointer flex justify-between items-center gap-2 ${
+                                isDarkMode
+                                  ? "hover:bg-[#1a253f] text-slate-200"
+                                  : "hover:bg-gray-100 text-gray-700"
+                              }`}
+                              onClick={(e) => handleDelete(location.loc_id, e)}
+                            >
+                              <span>Delete</span> <FaTrash className={isDarkMode ? "text-red-400" : "text-red-600"} />
+                            </div>
+ 
+                          </div>
+                        )}
+ 
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
  
               <tfoot>
-                <tr>
-                  <td colSpan="6" className="p-3">
+                <tr className={isDarkMode ? "bg-[#0f172b]" : "bg-white"}>
+                  <td colSpan="6" className={`p-4 ${isDarkMode ? "text-slate-300" : "text-gray-600"}`}>
                     <div className="flex gap-4 items-center">
-                      Items per page:
+                      <span className="text-sm">Items per page:</span>
                       <Dropdown
                         header={`${itemsPerPage}`}
                         values={[5, 10, 25, 50]}
                         containerWidth="90px"
-                        bgColor="#0f172b"
+                        bgColor={isDarkMode ? "#0f172b" : "#ffffff"}
                         onChange={(val) => {
                           setItemsPerPage(val);
                           setCurrentPage(1);
@@ -372,26 +519,52 @@ console.log("Delete response:", res);
                       />
                     </div>
                   </td>
-                  <td colSpan="3" className="p-3 text-right">
-                    <div className="flex justify-end gap-2 items-center">
-                      <button disabled={currentPage === 1} onClick={() => setCurrentPage(1)}>
+                  <td colSpan="3" className={`p-4 text-right ${isDarkMode ? "text-slate-300" : "text-gray-600"}`}>
+                    <div className="flex justify-end gap-3 items-center">
+                      <button
+                        disabled={currentPage === 1}
+                        onClick={() => setCurrentPage(1)}
+                        className={`transition-colors ${
+                          isDarkMode
+                            ? "text-slate-400 disabled:text-slate-600 hover:text-slate-200"
+                            : "text-gray-500 disabled:text-gray-300 hover:text-gray-700"
+                        }`}
+                      >
                         <TfiControlSkipBackward />
                       </button>
-                      <button disabled={currentPage === 1} onClick={() => setCurrentPage((p) => p - 1)}>
+                      <button
+                        disabled={currentPage === 1}
+                        onClick={() => setCurrentPage((p) => p - 1)}
+                        className={`transition-colors ${
+                          isDarkMode
+                            ? "text-slate-400 disabled:text-slate-600 hover:text-slate-200"
+                            : "text-gray-500 disabled:text-gray-300 hover:text-gray-700"
+                        }`}
+                      >
                         <IoIosArrowBack />
                       </button>
-                      <span>
+                      <span className={`text-sm ${isDarkMode ? "text-slate-300" : "text-gray-600"}`}>
                         Page {currentPage} of {totalPages}
                       </span>
                       <button
                         disabled={currentPage === totalPages}
                         onClick={() => setCurrentPage((p) => p + 1)}
+                        className={`transition-colors ${
+                          isDarkMode
+                            ? "text-slate-400 disabled:text-slate-600 hover:text-slate-200"
+                            : "text-gray-500 disabled:text-gray-300 hover:text-gray-700"
+                        }`}
                       >
                         <IoIosArrowForward />
                       </button>
                       <button
                         disabled={currentPage === totalPages}
                         onClick={() => setCurrentPage(totalPages)}
+                        className={`transition-colors ${
+                          isDarkMode
+                            ? "text-slate-400 disabled:text-slate-600 hover:text-slate-200"
+                            : "text-gray-500 disabled:text-gray-300 hover:text-gray-700"
+                        }`}
                       >
                         <TfiControlSkipForward />
                       </button>
@@ -407,15 +580,33 @@ console.log("Delete response:", res);
  
       {/* Delete Confirmation Modal */}
       {deleteModalOpen && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-20">
-          <div className="bg-[#0a101f] text-white rounded-lg p-4 w-1/3">
-            <h2 className="text-lg font-bold mb-4">Confirm Delete</h2>
-            <p className="mb-4">Are you sure you want to delete this location?</p>
-            <div className="flex justify-end">
-              <button className="px-4 py-2 bg-black-300 rounded mr-2" onClick={() => setDeleteModalOpen(false)}>
+        <div
+          className={`fixed inset-0 flex items-center justify-center z-20 ${
+            isDarkMode ? "bg-slate-900/60" : "bg-gray-900/20"
+          }`}
+        >
+          <div
+            className={`rounded-lg p-4 w-1/3 ${
+              isDarkMode ? "bg-[#0a101f] text-white" : "bg-white text-gray-900"
+            }`}
+          >
+            <h2 className={`text-lg font-bold mb-4 ${isDarkMode ? "text-white" : "text-gray-900"}`}>Confirm Delete</h2>
+            <p className={`mb-4 ${isDarkMode ? "text-slate-300" : "text-gray-600"}`}>Are you sure you want to delete this location?</p>
+            <div className="flex justify-end gap-2">
+              <button
+                className={`px-4 py-2 rounded-md transition-colors ${
+                  isDarkMode
+                    ? "bg-slate-700 text-slate-200 hover:bg-slate-600"
+                    : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                }`}
+                onClick={() => setDeleteModalOpen(false)}
+              >
                 Cancel
               </button>
-              <button className="px-4 py-2 bg-red-500 text-white rounded" onClick={confirmDelete}>
+              <button
+                className="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition-colors"
+                onClick={confirmDelete}
+              >
                 Delete
               </button>
             </div>
@@ -425,13 +616,21 @@ console.log("Delete response:", res);
  
       {/* ✅ Success Popup */}
       {successPopup && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-30">
-          <div className="bg-[#0c1220] text-white px-10 py-10 rounded-2xl shadow-2xl w-[500px] text-center relative">
+        <div
+          className={`fixed inset-0 flex items-center justify-center z-30 ${
+            isDarkMode ? "bg-slate-900/60" : "bg-gray-900/20"
+          }`}
+        >
+          <div
+            className={`px-10 py-10 rounded-2xl shadow-2xl w-[500px] text-center relative ${
+              isDarkMode ? "bg-[#0c1220] text-white" : "bg-white text-gray-900"
+            }`}
+          >
             <div className="bg-green-500 w-14 h-14 mx-auto rounded-full flex items-center justify-center text-white text-2xl mb-6">
               ✅
             </div>
-            <h2 className="text-2xl font-semibold mb-2">Location Deleted Successfully</h2>
-            <p className="text-base text-slate-400">Refreshing list...</p>
+            <h2 className={`text-2xl font-semibold mb-2 ${isDarkMode ? "text-white" : "text-gray-900"}`}>Location Deleted Successfully</h2>
+            <p className={`text-base ${isDarkMode ? "text-slate-400" : "text-gray-500"}`}>Refreshing list...</p>
           </div>
         </div>
       )}

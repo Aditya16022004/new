@@ -152,14 +152,13 @@ const LineChartComponent = () => (
       <YAxis />
       <Tooltip
         contentStyle={{
-          backgroundColor: "#000000",
-          borderColor: "#ffffff",
-          borderRadius: 5,
-          opacity: 0.8,
+          backgroundColor: "#0F172B",
+          border: "none",
+          borderRadius: 6,
+          color: "#E6EEF8",
         }}
-        itemStyle={{ color: "#94a3b8", fontWeight: "bold" }}
-        labelStyle={{ color: "#8884d8", fontSize: 12, fontWeight: "bold" }}
-        // cursor={false}
+        itemStyle={{ color: "#E6EEF8", fontWeight: "bold" }}
+        labelStyle={{ color: "#9CA3AF", fontSize: 12, fontWeight: "bold" }}
       />
       <Legend
         formatter={(value, entry) => (

@@ -8,6 +8,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { getXAxisProps, getYAxisProps, getTooltipProps, getTickFormatter } from "../../utils/chartFormatting";
 
 const data = [
   {  },
@@ -32,40 +33,9 @@ export default function CarbonChart() {
             <stop offset="100%" stopColor="#1AB517" stopOpacity={0.1} />
           </linearGradient>
         </defs>
-        <XAxis
-          dataKey="name"
-          tick={{ fill: "#8884d8", fontSize: 12, fontWeight: "bold" }}
-          label={{
-            value: "Year",
-            position: "insideBottom",
-            offset: -5,
-            fill: "#8884d8",
-            fontSize: 14,
-            dy: -6,
-          }}
-        />
-        <YAxis
-          tick={{ fill: "#8884d8", fontSize: 12, fontWeight: "bold" }}
-          label={{
-            value: "Carbon Emissions",
-            angle: -90,
-            position: "insideLeft",
-            fill: "#8884d8",
-            fontSize: 14,
-            dy: 55,
-            dx: 6,
-          }}
-        />
-        <Tooltip
-          contentStyle={{
-            backgroundColor: "#f5f5f5",
-            borderColor: "#8884d8",
-            borderRadius: 5,
-          }}
-          itemStyle={{ color: "#1AB517", fontWeight: "bold" }}
-          labelStyle={{ color: "#8884d8", fontSize: 12, fontWeight: "bold" }}
-          // cursor={false}
-        />
+        <XAxis dataKey="name" {...getXAxisProps('yearly', true)} tickFormatter={getTickFormatter('yearly')} />
+        <YAxis {...getYAxisProps(true, 'Carbon Emissions')} />
+        <Tooltip {...getTooltipProps(true, 'yearly', 'kg CO₂')} />
         <Area
           type="linear"
           dataKey="carbon"

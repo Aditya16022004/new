@@ -26,6 +26,8 @@ const LocationForm = () => {
     loc_type_id: "",
     working_hours: "",
     checklist: "",
+    active_hours_start: "08:00",
+    active_hours_end: "20:00",
     is_active: true,
   });
 
@@ -88,6 +90,8 @@ const LocationForm = () => {
           city_id: data.city_id,
           working_hours: "",
           checklist: "",
+          active_hours_start: data.active_hours_start || "08:00",
+          active_hours_end: data.active_hours_end || "20:00",
           is_active: data.is_active ?? true,
         });
         setAddress(data.loc_address || "");
@@ -239,7 +243,8 @@ const LocationForm = () => {
   const validate = () => {
     const requiredFields = [
       "branch_code", "loc_name", "site_person_name", "site_person_contact", "site_person_email",
-      "latitude", "longitude", "org_id", "country_id", "region_id", "state_id", "city_id", "loc_type_id"
+      "latitude", "longitude", "org_id", "country_id", "region_id", "state_id", "city_id", "loc_type_id",
+      "active_hours_start", "active_hours_end"
     ];
     let valid = true;
     let newErrors = {};
@@ -532,7 +537,39 @@ const LocationForm = () => {
             className="bg-transparent shadow border rounded w-full py-2 px-3"
           />
         </div>
+        {/* Active Hours Start */}
+        <div className="mb-4">
+          <label className="block text-sm font-bold mb-2">
+            Active Hours Start <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="time"
+            name="active_hours_start"
+            value={formData.active_hours_start}
+            onChange={handleChange}
+            className="bg-transparent shadow border rounded w-full py-2 px-3"
+          />
+          {errors.active_hours_start && (
+            <p className="text-red-500 text-sm">{errors.active_hours_start}</p>
+          )}
+        </div>
 
+        {/* Active Hours End */}
+        <div className="mb-4">
+          <label className="block text-sm font-bold mb-2">
+            Active Hours End <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="time"
+            name="active_hours_end"
+            value={formData.active_hours_end}
+            onChange={handleChange}
+            className="bg-transparent shadow border rounded w-full py-2 px-3"
+          />
+          {errors.active_hours_end && (
+            <p className="text-red-500 text-sm">{errors.active_hours_end}</p>
+          )}
+        </div>
         {isEditMode && (
           <div className="mb-4">
             <label className="block text-sm font-bold mb-2">

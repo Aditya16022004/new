@@ -33,6 +33,11 @@ const Register = () => {
   const [entities, setEntities] = useState([]);
   const [selectedEntity, setSelectedEntity] = useState(""); // hold selected value
 
+  // State to hold roles and selected role
+  const [roles, setRoles] = useState([]);
+  const [selectedRole, setSelectedRole] = useState("");
+  const [roleError, setRoleError] = useState("");
+
   const [country, setCountry] = useState(""); // State to hold country
   const [countryError, setCountryError] = useState(""); // State to hold country error
 
@@ -151,6 +156,14 @@ const Register = () => {
     }
   };
 
+  const validateRole = (value) => {
+    if (!value.trim()) {
+      setRoleError("Role is required");
+    } else {
+      setRoleError("");
+    }
+  };
+
 
   const validateCountry = (value) => {
     if (!value.trim()) {
@@ -215,7 +228,25 @@ const Register = () => {
         console.error("Error fetching entities:", error);
       }
     };
+
+    const fetchRoles = async () => {
+      try {
+        const apiUrl = import.meta.env.VITE_API_BASE_URL;
+        const response = await fetch(`${apiUrl}/roles`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        const data = await response.json();
+        setRoles(data);
+      } catch (error) {
+        console.error("Error fetching roles:", error);
+      }
+    };
+
     fetchEntities();
+    fetchRoles();
 
     fetchCountries();
   }, []);
@@ -245,6 +276,7 @@ const Register = () => {
       errors.confirmPassword = "Passwords do not match";
     if (!selectedCountry) errors.country = "Country is required";
     if (!selectedEntity) errors.individualOrg = "Entity is required";
+    if (!selectedRole) errors.role = "Role is required";
     if (!address) errors.address = "Address is required";
     if (!gender) errors.gender = "Gender is required";
     setFormErrors(errors);
@@ -274,6 +306,7 @@ const Register = () => {
     const gender = document.getElementById("gender").value;
     const individualOrg = document.getElementById("individualOrg").value;
     const individualOrgValue = selectedEntity ? parseInt(selectedEntity, 10) : null;
+    const roleValue = selectedRole ? parseInt(selectedRole, 10) : null;
 
 
     if (!validateForm()) {
@@ -287,6 +320,7 @@ const Register = () => {
       newPassword,
       confirmPassword,
       individualOrg: individualOrgValue,
+      role: roleValue,
       country: countryValue,
       address,
       fname,
@@ -312,7 +346,7 @@ const Register = () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ username, fname, lname, gender, phone, email, country: countryValue, newPassword, confirmPassword, address, individualOrg: individualOrgValue }),
+        body: JSON.stringify({ username, fname, lname, gender, phone, email, country: countryValue, newPassword, confirmPassword, address, individualOrg: individualOrgValue, role_id: roleValue }),
       });
       const data = await response.json();
       console.log("Register API Response:", data);
@@ -677,14 +711,29 @@ const Register = () => {
                   id="individualOrg"
                   value={selectedEntity}
                   onChange={(e) => {
-                    setSelectedEntity(e.target.value)
                     const val = e.target.value;
+                    setSelectedEntity(val);
                     setIndividualOrg(val);
-                    if (countryError) validateIndividualOrg(val); // live clear
-                  }
-                  }
+                    
+                    // Auto-set role based on entity
+                    const selectedEntityObj = entities.find(ent => String(ent.entity_id) === val);
+                    if (selectedEntityObj) {
+                      if (selectedEntityObj.entity_name.toLowerCase() === 'individual') {
+                        // Find "User" role and auto-select it
+                        const userRole = roles.find(r => r.role_name.toLowerCase() === 'user');
+                        if (userRole) {
+                          setSelectedRole(String(userRole.role_id));
+                          setRoleError("");
+                        }
+                      } else {
+                        // Reset role for organization
+                        setSelectedRole("");
+                      }
+                    }
+                    
+                    if (individualOrgError) validateIndividualOrg(val);
+                  }}
                   onBlur={(e) => validateIndividualOrg(e.target.value)}
-
                 >
                   <option value="">-- Select Entity --</option>
                   {entities.map((individualOrg) => (
@@ -696,9 +745,51 @@ const Register = () => {
                 {individualOrgError && (
                   <p className="text-red-500 text-sm mt-1">{individualOrgError}</p>
                 )}
-
-
               </div>
+
+              {/* Role Selection - Show conditionally */}
+              {selectedEntity && (
+                <div className="text-white">
+                  <label className="block text-start text-sm mb-2" htmlFor="role">
+                    Role *
+                  </label>
+                  {entities.find(e => String(e.entity_id) === selectedEntity)?.entity_name.toLowerCase() === 'individual' ? (
+                    // For Individual - Show User role as disabled/read-only
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 border rounded text-gray-500 bg-gray-100 cursor-not-allowed"
+                      value="User"
+                      disabled
+                      readOnly
+                    />
+                  ) : (
+                    // For Organization - Show SI and Super Admin options
+                    <select
+                      className="w-full px-3 py-2 border rounded text-gray-700 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                      id="role"
+                      value={selectedRole}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSelectedRole(val);
+                        if (roleError) validateRole(val);
+                      }}
+                      onBlur={(e) => validateRole(e.target.value)}
+                    >
+                      <option value="">-- Select Role --</option>
+                      {roles
+                        .filter(role => ['si', 'super admin'].includes(role.role_name.toLowerCase()))
+                        .map((role) => (
+                          <option key={role.role_id} value={role.role_id}>
+                            {role.role_name}
+                          </option>
+                        ))}
+                    </select>
+                  )}
+                  {roleError && (
+                    <p className="text-red-500 text-sm mt-1">{roleError}</p>
+                  )}
+                </div>
+              )}
 
               <div className="text-white">
                 <label className="block text-start text-sm mb-2" htmlFor="address">

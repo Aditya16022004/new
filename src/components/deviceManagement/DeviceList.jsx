@@ -5,11 +5,21 @@ import { IoIosArrowBack, IoIosArrowForward } from "react-icons/io";
 import { IoFilter } from "react-icons/io5";
 import { TfiControlSkipBackward, TfiControlSkipForward } from "react-icons/tfi";
 import { useNavigate } from "react-router-dom";
+import useAuthFetch from "../hooks/useAuthFetch";
 import SuccessPopup from "../system-management/successPopUP";
 import "./device.css";
 
 const DeviceList = () => {
+  const [allDevices, setAllDevices] = useState({
+    iatm: [],
+    bigio: [],
+    neon: [],
+    libi: [],
+    "3p-libi": [],
+  });
   const [devices, setDevices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(null);
   const [activeTab, setActiveTab] = useState("iatm");
   const [searchQuery, setSearchQuery] = useState("");
@@ -20,8 +30,11 @@ const DeviceList = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedDevice, setSelectedDevice] = useState(null);
   const [showDeleteSuccessPopup, setShowDeleteSuccessPopup] = useState(false);
+  const [locationMap, setLocationMap] = useState({});
+  const [locationsLoaded, setLocationsLoaded] = useState(false);
 
   const navigate = useNavigate();
+  const authFetch = useAuthFetch();
   const dropdownRef = useRef(null);
 
   const options = [
@@ -33,44 +46,111 @@ const DeviceList = () => {
   const apiURL = import.meta.env.VITE_API_BASE_URL;
   const token = localStorage.getItem("token") || sessionStorage.getItem("token");
 
-  // --- Fetch devices per tab ---
-  const fetchDevices = async (tab = activeTab) => {
+  // Extract user_id from JWT token
+  const getUserIdFromToken = () => {
+    if (!token) return 1; // Fallback
     try {
-      const res = await axios.get(`${apiURL}/deviceManagement`, {
-        headers: { Authorization: token },
-      });
-
-      // Log response for debugging
-      console.log("Devices fetched:", res.data);
-
-      switch (tab) {
-        case "iatm":
-          setDevices(res.data.iatm_devices || []);
-          break;
-        case "bigio":
-          setDevices(res.data.bigio_devices || []);
-          break;
-        case "neon":
-          setDevices(res.data.neon_devices || []);
-          break;
-      }
-    } catch (err) {
-      console.error("Error fetching devices:", err);
-      setDevices([]);
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      return payload.user_id || payload.id || 1;
+    } catch (e) {
+      console.error("Failed to parse token:", e);
+      return 1;
     }
   };
 
-  useEffect(() => {
-    fetchDevices(activeTab);
-  }, [activeTab]);
+  // Fetch location name by loc_id
+  const fetchLocationName = async (locId) => {
+    if (!locId || locationMap[locId]) {
+      return locationMap[locId] || locId;
+    }
 
-  // --- Filter & Search ---
+    try {
+      const locRes = await authFetch({
+        url: `${apiURL}/locations/${locId}`,
+        method: "GET"
+      });
+
+      console.log(`✅ Location ${locId} Response:`, locRes?.data); // ← DEBUG
+
+      const locName = locRes?.data?.loc_name || locRes?.data?.location_name || locRes?.data?.name || `Location ${locId}`;
+      setLocationMap((prev) => ({ ...prev, [locId]: locName }));
+      return locName;
+    } catch (err) {
+      console.error(`❌ Error fetching location ${locId}:`, err);
+      // Fallback to ID
+      setLocationMap((prev) => ({ ...prev, [locId]: `Location ${locId}` }));
+      return `Location ${locId}`;
+    }
+  };
+  useEffect(() => {
+    const fetchAllDevicesAndLocations = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const apiURL = import.meta.env.VITE_API_BASE_URL;
+
+        // Fetch devices
+        const devRes = await authFetch({
+          url: `${apiURL}/deviceManagement`,
+          method: "GET"
+        });
+        // Map response keys correctly
+        const mappedDevices = {
+          iatm: devRes.data.iatm_devices || [],
+          bigio: devRes.data.bigio_devices || [],
+          neon: devRes.data.neon_devices || [],
+          libi: devRes.data.lib_devices || [],
+          "3p-libi": devRes.data.lib_3p_devices || [],
+        };
+        setAllDevices(mappedDevices);
+        setDevices(mappedDevices.iatm);
+
+        // Fetch all locations once
+        const locRes = await authFetch({
+          url: `${apiURL}/device-location`,
+          method: "GET"
+        });
+        // Build locationMap: loc_id -> loc_name
+        const locMap = {};
+        if (Array.isArray(locRes.data)) {
+          locRes.data.forEach(loc => {
+            locMap[loc.loc_id] = loc.loc_name || loc.location_name || loc.name || `Location ${loc.loc_id}`;
+          });
+        }
+        setLocationMap(locMap);
+        setLocationsLoaded(true);
+      } catch (err) {
+        console.error("Error fetching devices or locations:", err);
+        setError("Failed to fetch devices or locations. Please try again.");
+        setAllDevices({ iatm: [], bigio: [], neon: [], libi: [], "3p-libi": [] });
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAllDevicesAndLocations();
+  }, [authFetch]);
+
+  /* -------------------------------------------------
+     SWITCH TABS (Client-side)
+  ------------------------------------------------- */
+  useEffect(() => {
+    setDevices(allDevices[activeTab] || []);
+    setCurrentPage(1);
+    setSearchQuery("");
+    setSelectedOption("");
+  }, [activeTab, allDevices, locationMap]);
+
+  /* -------------------------------------------------
+     FILTER & SEARCH
+  ------------------------------------------------- */
   const filteredDevices = devices.filter((device) => {
-    const query = searchQuery.toLowerCase();
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
-      device.device_name?.toLowerCase().includes(query) ||
-      device.device_id?.toLowerCase().includes(query) ||
-      device.did?.toLowerCase().includes(query);
+      device.device_name?.toLowerCase().includes(q) ||
+      device.device_id?.toLowerCase().includes(q) ||
+      device.did?.toLowerCase().includes(q) ||
+      device.dev_id?.toLowerCase().includes(q) ||
+      device.macid?.toLowerCase().includes(q);
 
     const status = device.is_active ? "active" : "inactive";
     const matchesStatus = selectedOption === "" || status === selectedOption;
@@ -78,190 +158,257 @@ const DeviceList = () => {
     return matchesSearch && matchesStatus;
   });
 
-  // --- Pagination ---
+  /* -------------------------------------------------
+     PAGINATION
+  ------------------------------------------------- */
   const totalPages = Math.ceil(filteredDevices.length / itemsPerPage);
   const paginatedDevices = filteredDevices.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
 
-  // --- Handlers ---
+  /* -------------------------------------------------
+     HANDLERS
+  ------------------------------------------------- */
   const handleAddDevice = () => {
-    if (activeTab === "iatm") navigate("/device-add");
-    else if (activeTab === "bigio") navigate("/bigio-device-add");
-    else if (activeTab === "neon") navigate("/neon-device-add");
+    const routes = {
+      iatm: "/device-add",
+      bigio: "/bigio-device-add",
+      neon: "/neon-device-add",
+      libi: "/libi-device-add",
+      "3p-libi": "/3p-libi-device-add",
+    };
+    navigate(routes[activeTab] || "/device-add");
   };
 
   const handleEdit = (device) => {
-    if (activeTab === "iatm") navigate(`/device-edit/${device.dev_id}`);
-    else if (activeTab === "bigio") navigate(`/bigio-device-edit/${device.dev_id}`);
-    else if (activeTab === "neon") navigate(`/neon-device-edit/${device.dev_id}`);
+    const id = device.dev_id || device.did || device.device_id;
+    const routes = {
+      iatm: `/device-edit/${id}`,
+      bigio: `/bigio-device-edit/${id}`,
+      neon: `/neon-device-edit/${id}`,
+      libi: `/libi-device-edit/${id}`,
+      "3p-libi": `/3p-libi-device-edit/${id}`,
+    };
+    navigate(routes[activeTab] || `/device-edit/${id}`);
   };
 
   const handleDeleteClick = (device) => {
-  let deviceForDelete = { ...device };
-
-  // Ensure dev_id exists
-  if (activeTab === "bigio") {
-    deviceForDelete.dev_id = device.dev_id || device.dev_id; // fallback
-  } else if (activeTab === "neon") {
-    deviceForDelete.dev_id = device.dev_id || device.dev_id; // fallback
-  } // iatm already has dev_id
-
-  setSelectedDevice(deviceForDelete);
-  setDeleteModalOpen(true);
-};
-
-
-  const confirmDeleteDevice = async () => {
+    const id = device.dev_id || device.did || device.device_id;
+    if (!id) {
+      alert("Cannot delete: Device has no ID.");
+      return;
+    }
+    setSelectedDevice({ ...device, dev_id: id });
+    setDeleteModalOpen(true);
+  };
+const confirmDeleteDevice = async () => {
   if (!selectedDevice) return;
 
+  const id = selectedDevice.dev_id || selectedDevice.did || selectedDevice.device_id;
+  if (!id) {
+    alert("Device ID is missing.");
+    return;
+  }
+
+  // ← CRITICAL: Map tab → device type EXACTLY as backend expects
+  const deviceTypeMap = {
+    iatm: "iatm",
+    bigio: "bigio",
+    neon: "neon",
+    libi: "libi",           // ← Must match DB table or controller
+    "3p-libi": "3p-libi",   // ← Must match
+  };
+
+  const deviceType = deviceTypeMap[activeTab];
+  if (!deviceType) {
+    alert(`Unknown device type: ${activeTab}`);
+    return;
+  }
+
+  const userId = getUserIdFromToken();
+
+  // ← BUILD URL CORRECTLY
+  const endpoint = `${apiURL}/deviceManagement/${id}?device=${deviceType}`;
+
+  console.log("DELETE Request:", { endpoint, userId }); // ← DEBUG
+
   try {
-    // Determine the correct device ID and endpoint based on activeTab
-    let id;
-    let endpoint;
+    await authFetch({
+      url: endpoint,
+      method: "DELETE",
+      data: {
+        user: { user_id: userId },
+      },
+    });
 
-    switch (activeTab) {
-      case "iatm":
-        id = selectedDevice.dev_id; // Ensure this matches your DB column
-        endpoint = `${apiURL}/deviceManagement/${id}`;
-        break;
-      case "bigio":
-        id = selectedDevice.dev_id; // Ensure this matches your DB column
-        endpoint = `${apiURL}/deleteBigIODevice/${id}`;
-        break;
-      case "neon":
-        id = selectedDevice.dev_id; // or did if your DB uses that
-        endpoint = `${apiURL}/deleteNeonDevice/${id}`;
-        break;
-      default: // iatm or others
-        id = selectedDevice.dev_id;
-        endpoint = `${apiURL}/deviceManagement2/${id}`;
-    }
-
-    console.log(`[Delete] Device Type: ${activeTab}, ID: ${id}, Endpoint: ${endpoint}`);
-
-    // Call backend delete API
-    const response = await axios.delete(endpoint, { headers: { Authorization: token } });
-
-    console.log("Delete successful:", response.data);
+    // Success
     setShowDeleteSuccessPopup(true);
-
-    // Remove deleted device from local state
-    setDevices((prev) =>
-      prev.filter((d) =>
-        activeTab === "neon"
-          ? d.dev_id !== selectedDevice.dev_id // use dev_id or did consistently
-          : d.dev_id !== selectedDevice.dev_id
-      )
-    );
+    setAllDevices((prev) => ({
+      ...prev,
+      [activeTab]: prev[activeTab].filter((d) => (d.dev_id || d.did || d.device_id) !== id),
+    }));
   } catch (err) {
-    console.error("Delete failed:", err.response?.data || err.message);
-    alert("Error deleting device: " + (err.response?.data?.message || err.message));
+    console.error("Delete failed:", err.response?.data || err);
+    alert("Delete failed: " + (err.response?.data?.message || "Unknown error"));
   } finally {
     setDeleteModalOpen(false);
     setSelectedDevice(null);
   }
 };
 
-  // --- Columns & Row Values ---
-// --- Columns & Row Values ---
-const getColumns = () => {
-  switch (activeTab) {
-    case "bigio":
-      return ["Device Name", "Device ID", "Location ID", "Serial No", "Sim No", "Status", "Action"];
-    case "neon":
-      return [
-        "DID",
-        "Device Name",
-        "MAC ID",
-        "Device Type",
-        "Topic",
-        "Response",
-        "Location",
-        "Status",   // ✅ Added Status column
-        "Action",
-      ];
-    default:
-      return [
-        "Device Name",
-        "Device ID",
-        "Location ID",
-        "Serial No",
-        "Sim No",
-        "Batteries",
-        "Total Voltage",
-        "Status",
-        "Action",
-      ];
-  }
-};
+  /* -------------------------------------------------
+     COLUMNS & ROW VALUES (Enhanced)
+  ------------------------------------------------- */
+  const getColumns = () => {
+    switch (activeTab) {
+      case "bigio":
+        return [
+          "Device Name",
+          "Device ID",
+          "Location",
+          "Serial No",
+          "Sim No",
+          "Status",
+          "Action",
+        ];
+      case "neon":
+        return [
+          "DID",
+          "Device Name",
+          "MAC ID",
+          "Device Type",
+          "Topic",
+          "Response",
+          "Location",
+          "Status",
+          "Action",
+        ];
+      case "libi":
+      case "3p-libi":
+        return [
+          "DID",
+          "Device Name",
+          "MAC ID",
+          "Device Type",
+          "Topic",
+          "Response",
+          "Location",
+          "Status",
+          "Action",
+        ];
+      default: // iatm
+        return [
+          "Device Name",
+          "Device ID",
+          "Location",
+          "Serial No",
+          "Sim No",
+          "Batteries",
+          "Total Voltage",
+          "Status",
+          "Action",
+        ];
+    }
+  };
 
-const getRowValues = (device) => {
-  switch (activeTab) {
-    case "bigio":
-      return [
-        device.device_name,
-        device.device_id,
-        device.loc_id,
-        device.serial_no,
-        device.sim_no,
-        device.is_active ? "Active" : "Inactive",
-      ];
-    case "neon":
-      return [
-        device.did,
-        device.device_name,
-        device.macid,
-        device.device_type,
-        device.topic || "-",
-        device.response || "-",
-        device.loc_name || device.loc_id,
-        device.is_active ? "Active" : "Inactive", // ✅ Added status value
-      ];
-    default:
-      return [
-        device.device_name,
-        device.device_id,
-        device.loc_id,
-        device.serial_no,
-        device.sim_no,
-        device.no_of_batteries,
-        device.total_battery_vol,
-        device.is_active ? "Active" : "Inactive",
-      ];
-  }
-};
-
-
+  const getRowValues = (device) => {
+    // Get location name from the map, or use device fields, or fallback to 'Unknown Location'
+    let locName = "Unknown Location";
+    if (device.loc_id != null) {
+      if (locationMap && locationMap[device.loc_id]) {
+        locName = locationMap[device.loc_id] || "Unknown Location";
+      } else {
+        // If not in map but has loc_id, use 'Unknown Location'
+        locName = "Unknown Location";
+      }
+    } else if (device.loc_name) {
+      locName = device.loc_name;
+    } else if (device.location_name) {
+      locName = device.location_name;
+    } else if (device.location) {
+      locName = device.location;
+    }
+    
+    switch (activeTab) {
+      case "bigio":
+        return [
+          device.device_name || "-",
+          device.device_id || "-",
+          locName,
+          device.serial_no || "-",
+          device.sim_no || "-",
+          device.is_active ? "Active" : "Inactive",
+        ];
+      case "neon":
+      case "libi":
+      case "3p-libi":
+        return [
+          device.did || "-",
+          device.device_name || "-",
+          device.macid || "-",
+          device.device_type || "-",
+          device.topic || "-",
+          device.response || "-",
+          locName,
+          device.is_active ? "Active" : "Inactive",
+        ];
+      default: // iatm
+        return [
+          device.device_name || "-",
+          device.device_id || "-",
+          locName,
+          device.serial_no || "-",
+          device.sim_no || "-",
+          device.no_of_batteries || "-",
+          device.total_battery_vol || "-",
+          device.is_active ? "Active" : "Inactive",
+        ];
+    }
+  };
 
   const getStatusColor = (isActive) => (isActive ? "#10B981" : "#EF4444");
 
+  /* -------------------------------------------------
+     DROPDOWN OUTSIDE CLICK
+  ------------------------------------------------- */
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setDropdownOpen(null);
+    const handler = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target))
+        setDropdownOpen(null);
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const resetFilters = () => {
-    setSelectedOption("");
-    setSearchQuery("");
-    setFilterDropdownOpen(false);
-    setCurrentPage(1);
-  };
+  if (loading) {
+    return <div className="flex-1 p-3 text-white">Loading devices...</div>;
+  }
 
+  if (error) {
+    return <div className="flex-1 p-3 text-red-400">Error: {error}</div>;
+  }
+
+  /* -------------------------------------------------
+     RENDER
+  ------------------------------------------------- */
   return (
     <div className="flex-1 overflow-visible p-3 w-full text-white">
+      <div>
+          <h1 className="page-header select-none">Device Management</h1>
+          <h4 className="text-xs md:text-sm pt-1">Device List /</h4>
+      </div>
+      <br />
       {/* Tabs */}
       <div className="flex gap-6 border-b border-gray-700 mb-4">
-        {["iatm", "bigio", "neon"].map((tab) => (
+        {["iatm", "bigio", "neon", "libi", "3p-libi"].map((tab) => (
           <button
             key={tab}
-            onClick={() => { setActiveTab(tab); setCurrentPage(1); }}
+            onClick={() => setActiveTab(tab)}
             className={`relative pb-2 text-sm font-medium transition-colors duration-200 ${
-              activeTab === tab ? "text-[rgb(210,222,7)]" : "text-gray-300 hover:text-gray-100"
+              activeTab === tab
+                ? "text-[rgb(210,222,7)]"
+                : "text-gray-300 hover:text-gray-100"
             }`}
             style={{ background: "transparent" }}
           >
@@ -283,7 +430,10 @@ const getRowValues = (device) => {
           placeholder="Search Device"
           className="pl-4 pr-10 py-2 h-10 rounded-md border border-white bg-transparent"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            setCurrentPage(1);
+          }}
         />
 
         <div className="relative">
@@ -291,7 +441,11 @@ const getRowValues = (device) => {
             className="flex items-center justify-between gap-2 border border-white rounded-md px-4 py-2 h-10 cursor-pointer min-w-[130px]"
             onClick={() => setFilterDropdownOpen(!filterDropdownOpen)}
           >
-            <span>{selectedOption ? options.find((o) => o.value === selectedOption)?.label : "Filter By"}</span>
+            <span>
+              {selectedOption
+                ? options.find((o) => o.value === selectedOption)?.label
+                : "Filter By"}
+            </span>
             <IoFilter />
           </div>
           {filterDropdownOpen && (
@@ -299,8 +453,14 @@ const getRowValues = (device) => {
               {options.map((opt) => (
                 <div
                   key={opt.value}
-                  className={`px-4 py-2 cursor-pointer hover:bg-gray-700 ${selectedOption === opt.value ? "bg-gray-700 font-medium" : ""}`}
-                  onClick={() => { setSelectedOption(opt.value); setFilterDropdownOpen(false); setCurrentPage(1); }}
+                  className={`px-4 py-2 cursor-pointer hover:bg-gray-700 ${
+                    selectedOption === opt.value ? "bg-gray-700 font-medium" : ""
+                  }`}
+                  onClick={() => {
+                    setSelectedOption(opt.value);
+                    setFilterDropdownOpen(false);
+                    setCurrentPage(1);
+                  }}
                 >
                   {opt.label}
                 </div>
@@ -322,31 +482,68 @@ const getRowValues = (device) => {
         <table className="table-auto w-full min-w-full">
           <thead className="border-separate border-spacing-x-5 border-spacing-y-2 bg-[#0f172b] text-white">
             <tr>
-              {getColumns().map((col) => (
-                <th key={col} className="px-4 py-2 text-left">{col}</th>
+              {getColumns().map((col, idx) => (
+                <th key={idx} className="px-4 py-2 text-left">
+                  {col}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {paginatedDevices.length > 0 ? (
+                {paginatedDevices.length > 0 ? (
               paginatedDevices.map((device, index) => {
-                const rowKey = `device-${index}`;
+                const rowKey = `device-${device.loc_id}-${index}`;
                 const rowValues = getRowValues(device);
                 return (
-                  <tr key={rowKey} className="text-sm border-b border-gray-600 hover:bg-[#1a253f]">
-                    {rowValues.map((val, idx) => (
-                      <td key={idx} className="px-4 py-2" style={idx === rowValues.length - 2 && val === "Active" ? { color: getStatusColor(true), fontWeight: 500 } : {}}>
-                        {val}
-                      </td>
-                    ))}
+                  <tr
+                    key={rowKey}
+                    className="text-sm border-b border-gray-600 hover:bg-[#1a253f]"
+                  >
+                    {rowValues.map((rv, idx) => {
+                      const text = rv && typeof rv === 'object' ? rv.text : rv;
+                      const isStatus = rv && rv.isStatus;
+                      const isLocation = rv && rv.isLocation;
+                      const style = isStatus
+                        ? { color: getStatusColor(text === 'Active'), fontWeight: 500 }
+                        : isLocation
+                        ? { color: '#FFFFFF' }
+                        : {};
+                      return (
+                        <td key={idx} className="px-4 py-2" style={style}>
+                          {text}
+                        </td>
+                      );
+                    })}
                     <td className="px-4 py-2 relative">
-                      <FaEllipsisV className="cursor-pointer" onClick={() => setDropdownOpen(dropdownOpen === rowKey ? null : rowKey)} />
+                      <FaEllipsisV
+                        className="cursor-pointer"
+                        onClick={() =>
+                          setDropdownOpen(
+                            dropdownOpen === rowKey ? null : rowKey
+                          )
+                        }
+                      />
                       {dropdownOpen === rowKey && (
-                        <div className="absolute right-0 mt-2 w-32 bg-[#0f172b] rounded-md shadow-lg z-10" ref={dropdownRef}>
-                          <div className="flex items-center justify-between py-2 px-4 hover:bg-[#1a253f] cursor-pointer rounded-md" onClick={() => handleEdit(device)}>
+                        <div
+                          className="absolute right-0 mt-2 w-32 bg-[#0f172b] rounded-md shadow-lg z-10"
+                          ref={dropdownRef}
+                        >
+                          <div
+                            className="flex items-center justify-between py-2 px-4 hover:bg-[#1a253f] cursor-pointer rounded-md"
+                            onClick={() => {
+                              handleEdit(device);
+                              setDropdownOpen(null);
+                            }}
+                          >
                             Edit <FaPencilAlt className="ml-2" />
                           </div>
-                          <div className="flex items-center justify-between py-2 px-4 hover:bg-[#1a253f] cursor-pointer rounded-md" onClick={() => handleDeleteClick(device)}>
+                          <div
+                            className="flex items-center justify-between py-2 px-4 hover:bg-[#1a253f] cursor-pointer rounded-md"
+                            onClick={() => {
+                              handleDeleteClick(device);
+                              setDropdownOpen(null);
+                            }}
+                          >
                             Delete <FaTrash className="ml-2" />
                           </div>
                         </div>
@@ -357,8 +554,13 @@ const getRowValues = (device) => {
               })
             ) : (
               <tr>
-                <td colSpan={getColumns().length} className="text-center text-gray-400 p-4">
-                  {searchQuery || selectedOption ? "No devices found matching your search criteria" : "No devices found"}
+                <td
+                  colSpan={getColumns().length + 1} // +1 for Action column
+                  className="text-center text-gray-400 p-4"
+                >
+                  {searchQuery || selectedOption
+                    ? "No devices found matching your search criteria"
+                    : `No ${activeTab.toUpperCase()} devices found`}
                 </td>
               </tr>
             )}
@@ -366,36 +568,83 @@ const getRowValues = (device) => {
         </table>
 
         {/* Pagination */}
-        <div className="flex justify-between items-center mt-4 text-white">
-          <div className="flex items-center gap-4">
-            <span>Items per page:</span>
-            <select
-              value={itemsPerPage}
-              onChange={(e) => { setItemsPerPage(Number(e.target.value)); setCurrentPage(1); }}
-              className="bg-[#0f172b] border border-gray-600 rounded px-2 py-1"
-            >
-              {[5, 10, 25, 50].map((num) => <option key={num} value={num}>{num}</option>)}
-            </select>
+        {totalPages > 1 && (
+          <div className="flex justify-between items-center mt-4 text-white">
+            <div className="flex items-center gap-4">
+              <span>Items per page:</span>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="bg-[#0f172b] border border-gray-600 rounded px-2 py-1"
+              >
+                {[5, 10, 25, 50].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-4">
+              <span>
+                Page {currentPage} of {totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage(1)}
+                disabled={currentPage === 1}
+                className="disabled:opacity-50"
+              >
+                <TfiControlSkipBackward />
+              </button>
+              <button
+                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                disabled={currentPage === 1}
+                className="disabled:opacity-50"
+              >
+                <IoIosArrowBack />
+              </button>
+              <button
+                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="disabled:opacity-50"
+              >
+                <IoIosArrowForward />
+              </button>
+              <button
+                onClick={() => setCurrentPage(totalPages)}
+                disabled={currentPage === totalPages}
+                className="disabled:opacity-50"
+              >
+                <TfiControlSkipForward />
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-4">
-            <span>Page {currentPage} of {totalPages || 1}</span>
-            <button onClick={() => setCurrentPage(1)} disabled={currentPage === 1}><TfiControlSkipBackward /></button>
-            <button onClick={() => setCurrentPage((p) => Math.max(p-1,1))} disabled={currentPage===1}><IoIosArrowBack /></button>
-            <button onClick={() => setCurrentPage((p) => Math.min(p+1,totalPages))} disabled={currentPage===totalPages}><IoIosArrowForward /></button>
-            <button onClick={() => setCurrentPage(totalPages)} disabled={currentPage===totalPages}><TfiControlSkipForward /></button>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Delete modal */}
+      {/* Delete Modal */}
       {deleteModalOpen && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
           <div className="bg-[#0f172b] p-6 rounded-lg text-white w-[400px]">
             <h2 className="text-lg font-bold mb-4">Confirm Delete</h2>
-            <p className="mb-4">Are you sure you want to delete this device?</p>
+            <p className="mb-4">
+              Are you sure you want to delete "{selectedDevice?.device_name || 'this device'}?"
+            </p>
             <div className="flex justify-end gap-2">
-              <button className="bg-gray-600 px-4 py-2 rounded hover:bg-gray-700" onClick={() => setDeleteModalOpen(false)}>Cancel</button>
-              <button className="bg-red-600 px-4 py-2 rounded hover:bg-red-700" onClick={confirmDeleteDevice}>Delete</button>
+              <button
+                className="bg-gray-600 px-4 py-2 rounded hover:bg-gray-700"
+                onClick={() => setDeleteModalOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                className="bg-red-600 px-4 py-2 rounded hover:bg-red-700"
+                onClick={confirmDeleteDevice}
+              >
+                Delete
+              </button>
             </div>
           </div>
         </div>

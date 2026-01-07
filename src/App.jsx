@@ -5,18 +5,23 @@ import Client from "./components/client/Client";
 import ClientDetails from "./components/client/ClientDetails";
 import ClientForm from "./components/client/ClientForm";
 import Neonir from "./components/client/neon/neonir";
+import Libi from "./components/client/Libi";
 import Neonmodbus from "./components/client/neon/neonmodbus";
 import Neonrelay from "./components/client/neon/neonrelay";
+import ClientDashboard from "./components/dashboard/ClientDashBoard";
+import Libi3p from "./components/client/Libi3p";
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 // import CreateClient from "./components/client/CreateClient";
 // import EditClient from "./components/client/EditClient";
 import Alert from "./components/alert/Alert";
+import AlertsLog from "./components/alert/AlertsLog";
+import Notifications from "./components/notification/Notifications"; 
 // import Devicelist from "./components/device/Devicelist";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Location from "./components/location/Location";
 import LocationDetails from "./components/location/LocationDetails";
-import CreateLocation from "./components/location/CreateLocation";
+// import CreateLocation from "./components/location/CreateLocation";
 import AddDevice from "./components/device/AddDevice";
 import Users from "./components/user/Users";
 import DeviceList from "./components/deviceManagement/DeviceList";
@@ -44,33 +49,61 @@ import CountryForm from "./components/system-management/createEditCountry";
 import RegionForm from "./components/system-management/createEditRegion";
 import StateForm from "./components/system-management/createEditState";
 import CityForm from "./components/system-management/createEditCity";
-
 import BigIODeviceAddForm from "./components/deviceManagement/DeviceAddbigIo"
 
 // import LibiDeviceCard from "./components/client/Libi";
 import DeviceIATMForm from "./components/deviceManagement/CreateEditIATM";
 import BigIODeviceForm from "./components/deviceManagement/CreateEditBigIo";
 import NeonDeviceForm from "./components/deviceManagement/CreateEditNeon";
-export default function App() {
-  const bgColor = "#0F172B";
-  const textColor = "#ffffff";
+import LibDeviceForm from "./components/deviceManagement/CreateEditlib";
+import ThreePLibDeviceForm from "./components/deviceManagement/CreateEdit3plib";
+import ScheduleManager from "./components/ScheduleManager/NeonSM";
+import Lib3pScheduleManager  from "./components/ScheduleManager/lib3pSM";
+import LibScheduleManager from "./components/ScheduleManager/libSM";
+import ChecklistReportDetail from "./components/checklist/ChecklistReportDetail";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+import { useEffect } from "react";
+import { useTheme } from "./context/ThemeContext";
+import PDFReport from "./components/client/PDFReport";
 
+export default function App() {
+    const { theme } = useTheme();
+ 
+  const bgColor = theme === "dark" ? "#0F172B" : "#76DF23";
+  const textColor = theme === "dark" ? "#ffffff" : "#0F172B";
+ 
+  useEffect(() => {
+    const bgColor = theme === "dark"
+      ? "rgb(10 16 31 / var(--tw-bg-opacity))"
+      : "#f0f2f5"; // soft dull white for light mode
+
+    const textColor = theme === "dark" ? "#ffffff" : "#0F172B";
+
+    document.body.style.backgroundColor = bgColor;
+    document.body.style.color = textColor;
+   
+  }, [theme]);
   return (
     <Router>
       <Routes>
-
+        {/* Public Routes */}
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgotPassword" element={<ForgotPassword />} />
         <Route path="/otpVerification" element={<OtpVerification />} />
         <Route path="/resetPassword" element={<ResetPassword />} />
-        <Route
-          element={<Navbar bgColor={bgColor} textColor={textColor} />}
-        >
+        
+        {/* Protected Routes - All routes wrapped in ProtectedRoute */}
+        <Route element={<ProtectedRoute />}>
+          <Route
+            element={<Navbar bgColor={bgColor} textColor={textColor} />}
+          >
 
           <Route path="dashboard" element={<Dashboard title="Dashboard" />} />
           <Route path="client" element={<Client />} />
           <Route path="client-details/:clientId" element={<ClientDetails />} />
+          <Route path="/client/:clientId/dashboard" element={<ClientDashboard />} />
+          
           {/* <Route path="create-client" element={<CreateClient />} />
           <Route path="edit-client/:clientId" element={<EditClient />} /> */}
           <Route path="/client/create" element={<ClientForm />} />
@@ -79,6 +112,8 @@ export default function App() {
           <Route path="edit-user/:id" element={<EditUser />} />
           <Route path="create-user" element={<CreateUser />} />
           <Route path="alert" element={<Alert />} />
+          <Route path="alerts-log" element={<AlertsLog />} />
+          <Route path="notifications" element={<Notifications />} />
           {/* <Route path="device-list" element={<Devicelist />} /> */}
           <Route path="device-list" element={<DeviceList />} />
           
@@ -91,8 +126,8 @@ export default function App() {
           <Route path="location" element={<ViewLocation />} />
           <Route path="location-list" element={<Location />} />
      
-          <Route path="/device-add" element={<DeviceAdd />} />
-          <Route path="/device-edit/:dev_id" element={<DeviceEdit />} />
+          {/* <Route path="/device-add" element={<DeviceAdd />} /> */}
+          {/* <Route path="/device-edit/:dev_id" element={<DeviceEdit />} /> */}
           <Route path="/bigio-device-add" element={<BigIODeviceAddForm />} />
 
           <Route path="location" element={<ViewLocation />} />
@@ -137,8 +172,25 @@ export default function App() {
           <Route path="Neonir/:did" element={<Neonir />} />
           <Route path="neonmodbus/:did" element={<Neonmodbus />} />
           <Route path="neonrelay/:did" element={<Neonrelay />} />
+          <Route path="lib-device-edit/:dev_id" element={<LibDeviceForm />} />
+          <Route path="lib-device-add" element={<LibDeviceForm />} />
+          <Route path="libi-device-edit/:dev_id" element={<LibDeviceForm />} />
+          <Route path="libi-device-add" element={<LibDeviceForm />} />
+          <Route path="3plib-device-edit/:dev_id" element={<ThreePLibDeviceForm />} />
+          <Route path="3plib-device-add" element={<ThreePLibDeviceForm />} />
+          <Route path="3p-libi-device-edit/:dev_id" element={<ThreePLibDeviceForm />} />
+          <Route path="3p-libi-device-add" element={<ThreePLibDeviceForm />} />
+          <Route path="lib/:did" element={<Libi />} />
           
+          <Route path="/device/schedule" element={<ScheduleManager />} />
 
+          <Route path="lib3p/:did" element={<Libi3p />} />
+          <Route path="lib3p/device/schedule" element={<Lib3pScheduleManager  />} />
+          <Route path="lib/device/schedule" element={<LibScheduleManager />} />
+          
+          <Route path="checklist-report/:reportId" element={<ChecklistReportDetail />} />
+          
+          </Route>
         </Route>
       </Routes>
       <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} />

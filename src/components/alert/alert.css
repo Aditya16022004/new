@@ -26,66 +26,100 @@
   font-size: 16px;
   line-height: 24px;
   border-bottom-width: 1px;
-  --tw-border-opacity: 1;
-  border-color: rgb(75 85 99 / var(--tw-border-opacity)) /* #4b5563 */;
+  border-color: rgba(255, 255, 255, 0.1);
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .alert-table-cell {
   padding-left: 16px;
   padding-right: 16px;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  padding-top: 12px;
+  padding-bottom: 12px;
 }
 
 .alert-table-row:hover {
-  background-color: #162038;
+  background-color: rgba(255, 255, 255, 0.05);
+  transform: translateX(2px);
+  box-shadow: inset 4px 0 0 rgba(99, 102, 241, 0.5);
 }
 
 .alert-table-footer {
   height: 40px;
   border-collapse: separate;
-  background: #0f172b;
+  background: rgba(15, 23, 43, 0.8);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .selection-item {
-  padding: 8px;
-  padding-left: 20px;
-  background-color: #0f172b;
+  padding: 10px 20px;
+  background-color: rgba(15, 23, 43, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   width: 100%;
   border-radius: 9999px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.selection-item:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .selection-dropdown {
   position: absolute;
   margin-top: 8px;
-  background-color: #0f172b;
+  background-color: rgba(15, 23, 43, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   width: 100%;
   border-radius: 8px;
   z-index: 10;
   overflow: hidden;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  animation: slideDown 0.2s ease-out;
 }
 
 .selection-dropdown-item {
-  padding: 8px;
+  padding: 12px 16px;
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .selection-dropdown-item:hover {
-  background-color: #1a233a;
+  background-color: rgba(255, 255, 255, 0.1);
+  transform: translateX(4px);
 }
 
 .download-alert-button {
   display: flex;
-  border: 1px solid;
-  padding: 8px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 10px 16px;
   border-radius: 12px;
   gap: 8px;
   cursor: pointer;
+  transition: all 0.2s ease;
+  background-color: rgba(15, 23, 43, 0.5);
 }
 
 .download-alert-button:hover {
-  background-color: #0f172b;
+  background-color: rgba(15, 23, 43, 0.8);
+  border-color: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (min-width: 300px) {
@@ -94,9 +128,19 @@
     align-items: center;
     justify-content: start;
     padding: 20px;
-    border-radius: 8px;
+    border-radius: 12px;
     height: 100px;
-    background-color: hsl(223, 48%, 11%);
+    background-color: rgba(15, 23, 43, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  }
+
+  .alert-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
   }
 
   .alert-card-label {

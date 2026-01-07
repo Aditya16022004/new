@@ -224,3 +224,23 @@
     height: 500px !important;
   }
 }
+.leaflet-map-full {
+  height: 100vh !important;  /* full screen height */
+  width: 100% !important;
+}
+/* Custom popup styling for better visibility */
+.leaflet-popup-content-wrapper {
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+}
+
+.leaflet-popup-tip {
+  background: #ffffff;
+}
+
+.custom-popup .leaflet-popup-content {
+  margin: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}

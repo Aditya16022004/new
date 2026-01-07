@@ -1,11 +1,27 @@
+.button {
+  transition: all 0.2s ease;
+}
+
 .button:hover {
-  background-color: #19223F;
+  background-color: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.content {
+  background: rgba(15, 23, 43, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  animation: slideDown 0.2s ease-out;
 }
 
 .content > * {
-  border-bottom: solid 1px rgb(255 255 255 / 0.2);
-  padding: 2px 0;
+  border-bottom: solid 1px rgba(255, 255, 255, 0.1);
+  padding: 10px 16px;
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .content :last-child {
@@ -13,9 +29,21 @@
 }
 
 .content > *:hover {
-  background-color: #19223F;
+  background-color: rgba(255, 255, 255, 0.1);
+  transform: translateX(4px);
 }
 
 .content::-webkit-scrollbar {
   display: none;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

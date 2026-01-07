@@ -6,30 +6,31 @@ import { Link } from "react-router-dom";
 import { IoEyeOutline, IoEyeOffOutline } from "react-icons/io5";
 import { useEffect } from "react";
 
-
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  
   useEffect(() => {
     const token = localStorage.getItem("token") || sessionStorage.getItem("token");
     if (token) {
-
       navigate("/dashboard");
     }
-  }, []);
+  }, [navigate]);
+
   const handleLogin = async (e) => {
     e.preventDefault();
+    setError("");
+    setLoading(true);
 
     const username = document.getElementById("username").value;
     const password = document.getElementById("password").value;
 
     try {
-
       const apiUrl = import.meta.env.VITE_API_BASE_URL;
-      console.log("API URL:", apiUrl);
       const response = await fetch(`${apiUrl}/login`, {
         method: "POST",
         headers: {
@@ -42,137 +43,163 @@ const Login = () => {
 
       if (response.ok) {
         const token = data.token;
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        // Conditionally store based on Remember Me checkbox
-        sessionStorage.setItem("token", token);
         if (rememberMe) {
           localStorage.setItem("token", token);
         } else {
           sessionStorage.setItem("token", token);
         }
-
         navigate("/dashboard");
       } else {
-        setError(data.message || "Login failed");
+        setError(data.message || "Login failed. Please check your credentials.");
       }
     } catch (error) {
-      console.error("Login error:" + error);
-      alert("Something went wrong. Try again.");
+      console.error("Login error:", error);
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="flex flex-col md:flex-row h-screen bg-[#091224]">
-      <div className="w-full md:w-3/5 relative h-2/5 md:h-full">
+    <div className="flex flex-col md:flex-row h-screen bg-gradient-to-br from-[#091224] via-[#0a1625] to-[#0d1a2e] overflow-hidden">
+      {/* Left Side - Image Section */}
+      <div className="w-full md:w-3/5 relative h-2/5 md:h-full overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-[#091224] to-transparent z-10 md:hidden" />
         <img
           src="src/assets/img/login/login.png"
           alt="Background"
-          className="object-cover w-full h-full"
+          className="object-cover w-full h-full transition-transform duration-700 hover:scale-105"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#091224] via-transparent to-transparent z-10" />
         <img
           src="src/assets/img/login/buildintloginwhite.png"
           alt="Logo"
-          className="absolute top-4 left-4 w-16 h-auto md:w-24"
+          className="absolute top-6 left-6 w-20 h-auto md:w-28 z-20 transition-transform duration-300 hover:scale-105"
         />
       </div>
 
       {showForgotPassword ? (
         <ForgotPassword onBackToLogin={() => setShowForgotPassword(false)} />
       ) : (
-        <div className="w-full md:w-2/5 flex items-center justify-center relative">
-          <div className="absolute left-0 md:left-[-10%] w-full md:w-[110%] h-full bg-[#091224] flex flex-col justify-center p-[100px] shadow-lg z-10 rounded-none md:rounded-l-[30px]">
-            <h1 className="text-start text-xl md:text-2xl font-bold mb-4 md:mb-6 text-[#E6FC5F]">
-              Welcome to i-EMS
-            </h1>
-            <h2 className="text-start text-md md:text-lg font-bold mb-2 md:mb-3 text-white">
-              Login
-            </h2>
-            <form className="w-full max-w-sm" onSubmit={handleLogin}>
-              <div className="mb-4 text-white">
+        <div className="w-full md:w-2/5 flex items-center justify-center relative bg-[#091224]">
+          <div className="w-full max-w-md px-8 md:px-12 py-12 md:py-16 animate-fade-in">
+            {/* Welcome Header */}
+            <div className="mb-8">
+              <h1 className="text-3xl md:text-4xl font-bold mb-2 bg-gradient-to-r from-[#E6FC5F] via-[#f0ff7a] to-[#E6FC5F] bg-clip-text text-transparent animate-gradient">
+                Welcome to i-EMS
+              </h1>
+              <h2 className="text-xl md:text-2xl font-semibold text-white/90">
+                Login to your account
+              </h2>
+            </div>
+
+            {/* Login Form */}
+            <form className="space-y-6" onSubmit={handleLogin}>
+              {/* Username Field */}
+              <div>
                 <label
-                  className="block text-start text-white text-sm mb-2"
+                  className="block text-sm font-medium text-white/90 mb-2"
                   htmlFor="username"
                 >
                   Username
                 </label>
                 <input
-                  className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                  className="form-input w-full py-3 px-4 bg-white/5 border border-white/10 rounded-lg text-white placeholder-white/40 focus:bg-white/10 focus:border-[#E6FC5F]/50 focus:ring-2 focus:ring-[#E6FC5F]/20 transition-all duration-200"
                   id="username"
                   type="text"
                   placeholder="Enter your username"
                   required
+                  disabled={loading}
                 />
               </div>
 
-              <div className="mb-4 relative">
+              {/* Password Field */}
+              <div className="relative">
                 <label
-                  className="block text-start text-white text-sm mb-2"
+                  className="block text-sm font-medium text-white/90 mb-2"
                   htmlFor="password"
                 >
                   Password
                 </label>
                 <input
-                  className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 mb-3 leading-tight focus:outline-none focus:shadow-outline pr-10"
+                  className="form-input w-full py-3 px-4 pr-12 bg-white/5 border border-white/10 rounded-lg text-white placeholder-white/40 focus:bg-white/10 focus:border-[#E6FC5F]/50 focus:ring-2 focus:ring-[#E6FC5F]/20 transition-all duration-200"
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   required
+                  disabled={loading}
                 />
-                <div
-                  className="absolute top-[38px] right-3 text-gray-500 cursor-pointer"
+                <button
+                  type="button"
+                  className="absolute right-3 top-[38px] text-white/60 hover:text-white/90 transition-colors duration-200 p-1"
                   onClick={() => setShowPassword((prev) => !prev)}
+                  tabIndex={-1}
                 >
                   {showPassword ? <IoEyeOffOutline size={20} /> : <IoEyeOutline size={20} />}
-                </div>
+                </button>
               </div>
-              {
-                error && (
-                  <div className="text-red-500 mb-4">{error}</div>
-                )
-              }
-              <div className="mb-6 flex flex-col md:flex-row items-center justify-between">
-                <label className="inline-flex items-center text-white mb-2 md:mb-0">
+
+              {/* Error Message */}
+              {error && (
+                <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-lg text-sm animate-slide-down">
+                  {error}
+                </div>
+              )}
+
+              {/* Remember Me & Forgot Password */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <label className="inline-flex items-center text-white/80 cursor-pointer group">
                   <input
                     type="checkbox"
-                    className="form-checkbox h-5 w-5 text-yellow-500"
+                    className="w-4 h-4 rounded border-white/20 bg-white/5 text-[#E6FC5F] focus:ring-2 focus:ring-[#E6FC5F]/50 focus:ring-offset-0 transition-all duration-200"
                     id="rememberMe"
                     name="rememberMe"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
+                    disabled={loading}
                   />
-                  <span className="ml-2">Remember Me</span>
+                  <span className="ml-2 text-sm group-hover:text-white transition-colors">Remember Me</span>
                 </label>
-                <a
-                  href="/forgotPassword"
-                  className="text-sm text-yellow-500 hover:text-yellow-700"
+                <Link
+                  to="/forgotPassword"
+                  className="text-sm text-[#E6FC5F] hover:text-[#f0ff7a] transition-colors duration-200 font-medium"
                   onClick={(e) => {
-                    e.preventDefault(); // prevents "#" navigation
+                    e.preventDefault();
                     navigate("/forgotPassword");
                   }}
                 >
                   Forgot Password?
-                </a>
+                </Link>
               </div>
 
-              <div className="flex items-center justify-between">
-                <button
-                  className="w-full bg-yellow-500 hover:bg-yellow-700 text-black font-bold py-2 px-4 md:px-9 rounded focus:outline-none focus:shadow-outline"
-                  type="submit"
-                >
-                  Login
-                </button>
-              </div>
+              {/* Login Button */}
+              <button
+                className="w-full bg-gradient-to-r from-[#E6FC5F] to-[#d4e84a] hover:from-[#f0ff7a] hover:to-[#E6FC5F] text-[#091224] font-semibold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2"
+                type="submit"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <div className="spinner w-5 h-5 border-2 border-[#091224]/30 border-t-[#091224]"></div>
+                    <span>Logging in...</span>
+                  </>
+                ) : (
+                  "Login"
+                )}
+              </button>
             </form>
 
-            <div className="mt-6 pl-16 text-white">
-              <div className="text-sm">
-                <p>
-                  Don't have an account?{" "}
-                  <Link to="/register" className="underline text-blue-300">
-                    Sign up now!
-                  </Link>
-                </p>
-              </div>
+            {/* Sign Up Link */}
+            <div className="mt-8 text-center">
+              <p className="text-white/70 text-sm">
+                Don't have an account?{" "}
+                <Link 
+                  to="/register" 
+                  className="text-[#E6FC5F] hover:text-[#f0ff7a] font-semibold transition-colors duration-200 underline underline-offset-2"
+                >
+                  Sign up now!
+                </Link>
+              </p>
             </div>
           </div>
         </div>

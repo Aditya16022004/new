@@ -153,6 +153,7 @@ const TableComponent = ({ users }) => {
       <div className="flex-1 overflow-y-auto pt-3 w-full px-2">
 
         <h1 className="page-header select-none">User Management</h1>
+        <h4 className="text-xs md:text-sm pt-1">User List /</h4>
         {/* Popup */}
         {showPopup && (
           <div className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50">
@@ -244,9 +245,9 @@ const TableComponent = ({ users }) => {
                   <td className="px-4 py-2">{user.email}</td>
                   <td className="px-4 py-2">{user.country_name}</td>
                   <td className="px-4 py-2">{user.contact_no}</td>
-                  <td className="px-4 py-2">{user.designation}</td>
+                  <td className="px-4 py-2">{user.designation || '-'}</td>
                   <td className="px-4 py-2">{user.role_name}</td>
-                  <td className="px-4 py-2">{user.org_name}</td>
+                  <td className="px-4 py-2">{user.entity_name || user.org_name || '-'}</td>
                   <td className="px-4 py-2">
                     {user.is_active ? "Active" : "Inactive"}
                   </td>

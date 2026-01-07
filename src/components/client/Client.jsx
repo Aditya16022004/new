@@ -193,7 +193,7 @@ const Client = () => {
     <div className="component-body">
       <div className="client-body">
         <div>
-          <h1 className="page-header select-none">Client Management</h1>
+          <h1 className="page-header select-none">Clients</h1>
           <h4 className="text-xs md:text-sm pt-1">Client List /</h4>
         </div>
         <div className="client-utility flex flex-col md:flex-row md:items-center md:justify-between gap-4 mt-4">

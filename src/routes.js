@@ -11,7 +11,7 @@ import {
   MdLocationOn,
 } from "react-icons/md";
 import { LiaFileDownloadSolid } from "react-icons/lia";
-import { IoAlertCircleSharp } from "react-icons/io5";
+import { IoAlertCircleSharp, IoNotificationsSharp } from "react-icons/io5";
 import { CiLocationOn } from "react-icons/ci";
 // import { FaUser } from "react-icons/fa";
 import { FaTools } from "react-icons/fa";
@@ -30,7 +30,7 @@ export const routes = [
     Icon: MdLaptop,
   },
   {
-    title: "Client Management",
+    title: "Clients",
     href: "/client",
     Icon: MdGroups,
   },
@@ -48,6 +48,11 @@ export const routes = [
     title: "Alerts",
     href: "/alert",
     Icon: IoAlertCircleSharp,
+  },
+  {
+    title: "Notifications",
+    href: "/notifications",
+    Icon: IoNotificationsSharp,
   },
   {
     title: "Report",
