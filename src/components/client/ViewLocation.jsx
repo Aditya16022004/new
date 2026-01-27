@@ -41,6 +41,7 @@ import LiveGauge from "./reactGauge.jsx";
 import { getXAxisProps, getYAxisProps, getTooltipProps, getTickFormatter } from "../../utils/chartFormatting";
 import { useLocation, useNavigate } from "react-router-dom";
 import PDFReport from "./PDFReport";
+import LocationDashboardPDFReport from "./LocationDashboardPDFReport";
 import * as XLSX from "xlsx";
 import { useTheme } from "../../context/ThemeContext";
 /* ============================
@@ -2172,8 +2173,8 @@ const ViewLocation = () => {
               </TabList>
 
               <div className="flex items-center gap-4">
-                {/* PDF Report Button */}
-                <PDFReport
+                {/* Location Dashboard PDF Report Button - NEW */}
+                <LocationDashboardPDFReport
                   locationData={locationData}
                   powerConsumptionData={powerConsumptionData}
                   hourlyUsageData={hourlyUsageData}
@@ -2185,12 +2186,13 @@ const ViewLocation = () => {
                   selectedYear={selectedYear}
                   customStartDate={customStartDate}
                   customEndDate={customEndDate}
-                  disabled={tabIndex !== 0} // Only enabled on Dashboard (tabIndex === 0)
+                  disabled={tabIndex !== 0}
                   energySavedResponse={energySavedResponse}
                   carbonFootprintResponse={carbonFootprintResponse}
-                  selectedLines={selectedLines}
+                  hourlyUsageResponse={hourlyUsageResponse}
+                  powerConsumptionResponse={powerConsumptionResponse}
                 />
-                {/* Download Button - Disabled on AI IoT Tab */}
+                {/* Excel Download Button - Disabled on AI IoT Tab */}
                 <button
                   onClick={
                     tabIndex === 0 ? exportLocationReportToExcel : undefined

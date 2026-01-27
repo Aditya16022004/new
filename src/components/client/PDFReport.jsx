@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import moment from 'moment';
+import jsPDF from 'jspdf';
 import {
   FileText, TrendingUp, Zap, Leaf, Activity, Target,
   Building, BarChart3, PieChart, LineChart
@@ -19,6 +20,64 @@ const safeNumber = (value, fallback = 0) => {
 const formatFixed = (value, decimals = 2) => {
   const n = safeNumber(value, NaN);
   return Number.isFinite(n) ? n.toFixed(decimals) : '-';
+};
+
+// Safe text helper for jsPDF
+const safeText = (pdf, text, x, y, options = {}) => {
+  try {
+    const safeStr = String(text ?? '').replace(/[^\x20-\x7E\n\r]/g, '');
+    pdf.text(safeStr, x, y, options);
+  } catch (e) {
+    try {
+      pdf.text(String(text ?? '').substring(0, 60), x, y, options);
+    } catch (e2) {
+      // eslint-disable-next-line no-console
+      console.error('Failed to render text in PDFReport:', e2);
+    }
+  }
+};
+
+// Simple horizontal bar chart for hourly usage
+const drawBarChart = (pdf, data, x, y, width, height, maxValue) => {
+  if (!Array.isArray(data) || data.length === 0 || !maxValue || maxValue <= 0) return;
+
+  const chartBottom = y + height - 10;
+  const chartTop = y + 5;
+  const chartHeight = chartBottom - chartTop;
+  const barGap = 1;
+  const barWidth = (width - (data.length + 1) * barGap) / data.length;
+
+  pdf.setDrawColor(229, 231, 235);
+  pdf.setLineWidth(0.1);
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const gy = chartTop + (chartHeight * i) / steps;
+    pdf.line(x, gy, x + width, gy);
+  }
+
+  data.forEach((item, index) => {
+    const usage = safeNumber(item.usage, 0);
+    if (usage <= 0) return;
+
+    const barHeight = (usage / maxValue) * (chartHeight - 5);
+    const bx = x + barGap + index * (barWidth + barGap);
+    const by = chartBottom - barHeight;
+
+    pdf.setFillColor(245, 158, 11);
+    pdf.setDrawColor(217, 119, 6);
+    pdf.rect(bx, by, barWidth, barHeight, 'FD');
+  });
+
+  pdf.setFontSize(6);
+  pdf.setTextColor(107, 114, 128);
+  data.forEach((item, index) => {
+    if (index % 2 !== 0) return;
+    const label = item.hour || item.time || '';
+    if (!label) return;
+    const lx = x + barGap + index * (barWidth + barGap) + barWidth / 2;
+    const ly = chartBottom + 3;
+    safeText(pdf, label, lx, ly, { align: 'center' });
+  });
 };
 
 const PDFReport = ({
@@ -167,69 +226,265 @@ const PDFReport = ({
   };
 
   const generatePDF = async () => {
-  setIsGenerating(true);
-  try {
-    const element = reportRef.current;
-    if (!element) {
-      alert('Report element not found');
+    setIsGenerating(true);
+    try {
+      const metrics = calculateMetrics();
+
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+      let yPos = margin;
+
+      // HEADER
+      pdf.setFillColor(37, 99, 235);
+      pdf.rect(0, 0, pageWidth, 22, 'F');
+
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(15);
+      safeText(pdf, 'ENERGY ANALYTICS REPORT', pageWidth / 2, 9.5, { align: 'center' });
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(10);
+      safeText(pdf, 'LOCATION ENERGY & CARBON SUMMARY', pageWidth / 2, 14, { align: 'center' });
+
+      pdf.setFontSize(8);
+      safeText(pdf, getDateRangeTitle(), pageWidth / 2, 18, { align: 'center' });
+
+      pdf.setFontSize(7);
+      pdf.setTextColor(220, 220, 220);
+      safeText(
+        pdf,
+        `Location: ${locationData?.loc_name || 'Location'}  |  Generated: ${moment().format('DD MMM YYYY, HH:mm')}`,
+        pageWidth / 2,
+        21,
+        { align: 'center' }
+      );
+
+      yPos = 26;
+
+      // SYSTEM SUMMARY – 4 cards
+      const summaryCardWidth = (pageWidth - 2 * margin - 6) / 4;
+      const summaryCardHeight = 14;
+
+      const totalDevices = Object.keys(locationData || {}).length
+        ? safeNumber(locationData.total_devices || locationData.total_neon || 0)
+        : 0;
+
+      const summaryItems = [
+        { label: 'Total Consumption (Selected)', value: `${formatFixed(metrics.totalPowerConsumption, 2)} kWh` },
+        { label: 'Total Energy Saved', value: `${formatFixed(metrics.totalEnergySaved, 2)} kWh` },
+        { label: 'Carbon Saved', value: `${formatFixed(metrics.totalCarbonSaved, 2)} kg CO₂` },
+        { label: 'Tracked Devices', value: String(totalDevices || '-') }
+      ];
+
+      pdf.setFontSize(8);
+      summaryItems.forEach((item, idx) => {
+        const x = margin + idx * (summaryCardWidth + 2);
+        pdf.setFillColor(248, 250, 252);
+        pdf.setDrawColor(209, 213, 219);
+        pdf.rect(x, yPos, summaryCardWidth, summaryCardHeight, 'FD');
+
+        pdf.setFont('helvetica', 'normal');
+        pdf.setTextColor(75, 85, 99);
+        pdf.setFontSize(6.2);
+        safeText(pdf, item.label, x + 2, yPos + 4);
+
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(9);
+        pdf.setTextColor(17, 24, 39);
+        safeText(item.value, x + summaryCardWidth / 2, yPos + 9.5, { align: 'center' });
+      });
+
+      yPos += summaryCardHeight + 6;
+
+      // TWO-COLUMN KPI SECTION
+      const colWidth = (pageWidth - 2 * margin - 4) / 2;
+      const colHeight = 30;
+
+      // ENERGY KPIs
+      pdf.setFillColor(255, 255, 255);
+      pdf.setDrawColor(229, 231, 235);
+      pdf.rect(margin, yPos, colWidth, colHeight, 'FD');
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8);
+      pdf.setTextColor(37, 99, 235);
+      safeText(pdf, 'ENERGY CONSUMPTION', margin + colWidth / 2, yPos + 4, { align: 'center' });
+
+      pdf.setFontSize(9);
+      pdf.setTextColor(194, 65, 12);
+      safeText(
+        pdf,
+        `${formatFixed(metrics.totalActualConsumption, 2)} kWh`,
+        margin + colWidth / 2,
+        yPos + 10,
+        { align: 'center' }
+      );
+      pdf.setFontSize(6);
+      pdf.setTextColor(75, 85, 99);
+      safeText(pdf, 'Actual Consumption', margin + colWidth / 2, yPos + 12.5, { align: 'center' });
+
+      pdf.setFontSize(8);
+      pdf.setTextColor(30, 64, 175);
+      safeText(
+        pdf,
+        `Baseline: ${formatFixed(metrics.totalBaselineConsumption, 2)} kWh`,
+        margin + colWidth / 2,
+        yPos + 18,
+        { align: 'center' }
+      );
+
+      pdf.setTextColor(5, 150, 105);
+      safeText(
+        pdf,
+        `Saved: ${formatFixed(metrics.totalEnergySaved, 2)} kWh`,
+        margin + colWidth / 2,
+        yPos + 22,
+        { align: 'center' }
+      );
+
+      // CARBON KPIs
+      const rightX = margin + colWidth + 4;
+      pdf.setFillColor(255, 255, 255);
+      pdf.setDrawColor(229, 231, 235);
+      pdf.rect(rightX, yPos, colWidth, colHeight, 'FD');
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8);
+      pdf.setTextColor(16, 185, 129);
+      safeText(pdf, 'CARBON FOOTPRINT', rightX + colWidth / 2, yPos + 4, { align: 'center' });
+
+      const carbonReduced = metrics.totalCarbonBaseline - metrics.totalCarbonActual;
+      pdf.setFontSize(9);
+      pdf.setTextColor(22, 163, 74);
+      safeText(
+        pdf,
+        `${formatFixed(carbonReduced, 2)} kg CO₂`,
+        rightX + colWidth / 2,
+        yPos + 10,
+        { align: 'center' }
+      );
+      pdf.setFontSize(6);
+      pdf.setTextColor(75, 85, 99);
+      safeText(pdf, 'Carbon Reduced vs Baseline', rightX + colWidth / 2, yPos + 12.5, { align: 'center' });
+
+      pdf.setFontSize(8);
+      pdf.setTextColor(37, 99, 235);
+      safeText(
+        pdf,
+        `Baseline: ${formatFixed(metrics.totalCarbonBaseline, 2)} kg`,
+        rightX + colWidth / 2,
+        yPos + 18,
+        { align: 'center' }
+      );
+
+      pdf.setTextColor(79, 70, 229);
+      safeText(
+        pdf,
+        `Actual: ${formatFixed(metrics.totalCarbonActual, 2)} kg`,
+        rightX + colWidth / 2,
+        yPos + 22,
+        { align: 'center' }
+      );
+
+      yPos += colHeight + 8;
+
+      // HOURLY CONSUMPTION CHART
+      const validHourly = hourlyChartData.filter(h => safeNumber(h.usage, 0) > 0);
+      if (validHourly.length > 0) {
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(9);
+        pdf.setTextColor(17, 24, 39);
+        safeText(pdf, 'HOURLY ENERGY CONSUMPTION', margin, yPos);
+        yPos += 5;
+
+        const chartWidth = pageWidth - 2 * margin;
+        const chartHeight = 45;
+
+        pdf.setFillColor(255, 255, 255);
+        pdf.setDrawColor(229, 231, 235);
+        pdf.rect(margin, yPos, chartWidth, chartHeight, 'FD');
+
+        const maxUsage = Math.max(...validHourly.map(h => safeNumber(h.usage, 0)), 1);
+        drawBarChart(pdf, validHourly, margin + 3, yPos + 3, chartWidth - 6, chartHeight - 8, maxUsage);
+
+        yPos += chartHeight + 6;
+      }
+
+      // PERFORMANCE SUMMARY BOX
+      if (yPos < pageHeight - 25) {
+        const boxHeight = 24;
+        pdf.setFillColor(248, 250, 252);
+        pdf.setDrawColor(209, 213, 219);
+        pdf.rect(margin, yPos, pageWidth - 2 * margin, boxHeight, 'FD');
+
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(8);
+        pdf.setTextColor(55, 65, 81);
+        safeText(pdf, 'PERFORMANCE SUMMARY', margin + 2, yPos + 5);
+
+        const lines = [
+          `Active vs Inactive Energy: ${formatFixed(metrics.energyActiveUsage, 1)} kWh active, ${formatFixed(metrics.energyInactiveUsage, 1)} kWh inactive`,
+          `Active vs Inactive Carbon: ${formatFixed(metrics.carbonActiveUsage, 2)} kg active, ${formatFixed(metrics.carbonInactiveUsage, 2)} kg inactive`,
+          metrics.peakHour
+            ? `Peak Consumption Window: ${metrics.peakWindows?.[0]?.window || 'N/A'}  |  Peak: ${formatFixed(metrics.peakConsumption, 2)} kWh`
+            : `Peak Consumption: ${formatFixed(metrics.peakConsumption, 2)} kWh`
+        ];
+
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(7);
+        pdf.setTextColor(75, 85, 99);
+        let lineY = yPos + 9;
+        lines.forEach(line => {
+          safeText(pdf, line, margin + 3, lineY);
+          lineY += 4;
+        });
+
+        yPos += boxHeight + 4;
+      }
+
+      // FOOTER
+      const footerY = pageHeight - 10;
+      pdf.setDrawColor(209, 213, 219);
+      pdf.setLineWidth(0.2);
+      pdf.line(margin, footerY, pageWidth - margin, footerY);
+
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7);
+      pdf.setTextColor(107, 114, 128);
+      safeText(
+        pdf,
+        'This report was automatically generated by the i-EMS Location Dashboard System',
+        pageWidth / 2,
+        footerY + 3.5,
+        { align: 'center' }
+      );
+      safeText(
+        pdf,
+        `© ${moment().format('YYYY')} Energy Management System - All Rights Reserved`,
+        pageWidth / 2,
+        footerY + 6.5,
+        { align: 'center' }
+      );
+
+      const locationName = (locationData?.loc_name || 'Location').replace(/\s+/g, '_');
+      const dateStr = getDateRangeTitle().replace(/[^a-zA-Z0-9]/g, '_');
+      const fileName = `${locationName}_Energy_Report_${dateStr}.pdf`;
+      pdf.save(fileName);
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        locationData: locationData?.loc_name
+      });
+      alert(`Error generating PDF report: ${error.message || 'Unknown error'}. Please check the console for details.`);
+    } finally {
       setIsGenerating(false);
-      return;
     }
-
-    const html2canvas = (await import('html2canvas')).default;
-    const jsPDF = (await import('jspdf')).default;
-
-    // Capture the report
-    const canvas = await html2canvas(element, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: '#ffffff',
-      logging: false,
-      width: element.scrollWidth,
-      height: element.scrollHeight,
-    });
-
-    const imgData = canvas.toDataURL('image/png');
-
-    // A4 dimensions in mm
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = pdf.internal.pageSize.getHeight();
-
-    // Calculate scale to fit content into ONE A4 page (with margins)
-    const imgWidth = canvas.width;
-    const imgHeight = canvas.height;
-    const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
-    const scaledWidth = imgWidth * ratio;
-    const scaledHeight = imgHeight * ratio;
-
-    // Center the image on the page if needed
-    const x = (pdfWidth - scaledWidth) / 2;
-    const y = (pdfHeight - scaledHeight) / 2;
-
-    // Add image scaled to fit exactly one page
-    pdf.addImage(
-      imgData,
-      'PNG',
-      x,
-      y,
-      scaledWidth,
-      scaledHeight,
-      undefined,
-      'FAST'
-    );
-
-    // Only one page — no looping!
-    const locationName = (locationData?.loc_name || 'Location').replace(/\s+/g, '_');
-    const dateStr = getDateRangeTitle().replace(/[^a-zA-Z0-9]/g, '_');
-    pdf.save(`${locationName}_Energy_Report_${dateStr}.pdf`);
-  } catch (error) {
-    console.error('Error generating PDF:', error);
-    alert('Error generating PDF report. Please try again.');
-  } finally {
-    setIsGenerating(false);
-  }
-};
+  };
 
   const metrics = calculateMetrics();
 

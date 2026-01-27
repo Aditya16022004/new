@@ -141,6 +141,12 @@ const BarChartComponent = ({
         powerUrl = `${API_BASE}/dashboard-power-consumption/daily`;
         params = { date: apiDate };
       } else if (timeframe === "yearly") {
+
+
+
+
+
+        
         const year = selectedDate.getFullYear();
         powerUrl = `${API_BASE}/dashboard-power-consumption/yearly`;
         params = { year: year.toString() };

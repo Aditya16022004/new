@@ -610,7 +610,7 @@ useEffect(() => {
       }
 
       try {
-        const [devicesRes, carbonRes, sourceRes, catRes] = await Promise.all([
+        const [devicesRes, carbonRes] = await Promise.all([
           axios.get(`${apiURL}/client/${clientId}/devices-listing`, {
             headers: { authorization: token },
           }).catch(err => {
@@ -622,16 +622,15 @@ useEffect(() => {
             headers: { authorization: token },
           }).catch(err => {
             console.error("Carbon fetch failed:", err.response?.status, err.message);
-            throw err;
+            return { data: {} };
           }),
-          
         ]);
 
-        setApiCarbonResponse(carbonRes.data);
-        const carbonArray = carbonRes.data?.data || [];
-        const devicesArray = Array.isArray(devicesRes.data)
+        setApiCarbonResponse(carbonRes?.data || null);
+        const carbonArray = carbonRes?.data?.data || [];
+        const devicesArray = Array.isArray(devicesRes?.data)
           ? devicesRes.data
-          : devicesRes.data?.devices || [];
+          : devicesRes?.data?.devices || [];
 
         const formattedCarbon = formatCarbonData(carbonArray);
         const formattedSaving = formatSavingData(carbonArray);
@@ -642,8 +641,9 @@ useEffect(() => {
         setTotalCarbonConsumption(totalCarbon);
         setSavingData(formattedSaving);
         setDevicesData(formattedDevices);
-        setSourceData(formatSourceData(sourceRes.data));
-        setCategoryCO2Data(formatCategoryCO2Data(catRes.data));
+        // Set empty arrays for source and category data if not available
+        setSourceData([]);
+        setCategoryCO2Data([]);
       } catch (err) {
         console.error("Chart fetch error:", err);
         setCarbonError(`Failed to load chart data: ${err.message}`);
